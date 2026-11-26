@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ecoferro Eletrônica | Controle de Estoque e Loja Interna</title>
+    <!-- Importação do arquivo CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- CABEÇALHO E MENU DE NAVEGAÇÃO -->
+    <header class="cabecalho">
+        <div class="container cabecalho-conteudo">
+            <a href="#inicio" class="logo">
+                <span class="logo-icone">⚡</span> Ecoferro <strong>Eletrônica</strong>
+            </a>
+
+            <!-- Botão para menu mobile -->
+            <button class="menu-toggle" id="menu-toggle" aria-label="Abrir Menu">
+                ☰
+            </button>
+
+            <nav class="menu-navegacao" id="menu-navegacao">
+                <ul>
+                    <li><a href="#inicio">Início</a></li>
+                    <li><a href="#sobre">Sobre o Setor</a></li>
+                    <li><a href="#materias-primas">Matérias-Primas</a></li>
+                    <li><a href="#producao">Simulador de Produção</a></li>
+                    <li><a href="#loja">Loja Interna (<span id="contador-carrinho">0</span>)</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- PÁGINA PRINCIPAL (HERO / BANNER) -->
+    <section id="inicio" class="hero">
+        <div class="container hero-conteudo">
+            <div class="hero-texto">
+                <span class="badge">Portal Exclusivo para Funcionários</span>
+                <h1>Gestão Inteligente de Componentes e Produção Eletrônica</h1>
+                <p>
+                    Acompanhe em tempo real o saldo de matérias-primas, registre baixas automáticas de produção e solicite placas montadas diretamente pelo portal interno da Ecoferro.
+                </p>
+                <div class="hero-botoes">
+                    <a href="#producao" class="btn btn-primario">Registrar Produção</a>
+                    <a href="#loja" class="btn btn-secundario">Ver Produtos Montados</a>
+                </div>
+            </div>
+            <div class="hero-imagem">
+                <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=80" alt="Placa de circuito eletrônico">
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO: CADASTRO DE MATÉRIA-PRIMA E ENTRADA DE ESTOQUE -->
+    <section id="sobre" class="secao">
+        <div class="container">
+            <h2 class="titulo-secao">Gestão de Matérias-Primas</h2>
+            <p class="subtitulo-secao">Cadastre novos componentes ou registre a chegada de insumos no almoxarifado.</p>
+
+            <div class="grid-duas-caixas">
+                <!-- 1ª CAIXA À ESQUERDA: ADICIONAR NOVA MATÉRIA-PRIMA -->
+                <form id="form-nova-materia-prima" class="card-caixa">
+                    <h3>➕ Adicionar Nova Matéria-Prima</h3>
+
+                    <div class="campo-form">
+                        <label for="mp-nome">Nome da Matéria-Prima:</label>
+                        <input type="text" id="mp-nome" placeholder="Ex: Capacitor Cerâmico 100nF" required>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="mp-id">ID / Código:</label>
+                        <input type="text" id="mp-id" placeholder="Ex: MP-006" required>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="mp-minimo">Estoque Mínimo:</label>
+                        <input type="number" id="mp-minimo" min="1" placeholder="Ex: 30" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primario btn-largura-total">
+                        Salvar Matéria-Prima
+                    </button>
+
+                    <div id="mensagem-nova-mp" class="mensagem-alerta oculto"></div>
+                </form>
+
+                <!-- 2ª CAIXA À DIREITA: REGISTRAR ENTRADA DE MATÉRIA-PRIMA -->
+                <form id="form-entrada-mp" class="card-caixa">
+                    <h3>📥 Registrar Entrada de Matéria-Prima</h3>
+
+                    <div class="linha-entrada-mp">
+                        <div class="campo-form">
+                            <label for="entrada-mp-select">Material Existente:</label>
+                            <select id="entrada-mp-select" required>
+                                <!-- Preenchido via JavaScript -->
+                            </select>
+                        </div>
+
+                        <div class="campo-form">
+                            <label for="entrada-mp-qtd">Quantidade que Chegou:</label>
+                            <input type="number" id="entrada-mp-qtd" min="1" placeholder="Ex: 50" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primario btn-largura-total">
+                        Registrar Entrada
+                    </button>
+
+                    <div id="mensagem-entrada-mp" class="mensagem-alerta oculto"></div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO 2: CONTROLE DE MATÉRIAS-PRIMAS -->
+    <section id="materias-primas" class="secao secao-cinza">
+        <div class="container">
+            <h2 class="titulo-secao">Estoque de Matérias-Primas</h2>
+            <p class="subtitulo-secao">Monitore os insumos disponíveis e os alertas de reposição.</p>
+
+            <!-- Barra de filtro por status -->
+            <div class="filtros">
+                <button class="btn-filtro ativo" data-filtro="todos">Todos os Insumos</button>
+                <button class="btn-filtro" data-filtro="baixo">⚠️ Estoque Baixo</button>
+            </div>
+
+            <!-- Tabela preenchida dinamicamente via JavaScript -->
+            <div class="tabela-responsiva">
+                <table class="tabela-estoque">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Componente / Matéria-Prima</th>
+                            <th>Quantidade Atual</th>
+                            <th>Estoque Mínimo</th>
+                            <th>Status</th>
+                            <th>Ação Rápida</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-insumos-corpo">
+                        <!-- Conteúdo gerado pelo script.js -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO 3: SIMULADOR E REGISTRO DE PRODUÇÃO (DESCONTO DE MATÉRIA-PRIMA) -->
+    <section id="producao" class="secao">
+        <div class="container">
+            <h2 class="titulo-secao">Linha de Produção & Baixa de Estoque</h2>
+            <p class="subtitulo-secao">Informe a produção realizada para descontar automaticamente as matérias-primas.</p>
+
+            <div class="grid-producao">
+                <!-- Formulário com Validação -->
+                <form id="form-producao" class="card-formulario">
+                    <h3>Registrar Lote Produzido</h3>
+
+                    <div class="campo-form">
+                        <label for="produto-select">Produto Fabricado:</label>
+                        <select id="produto-select" required>
+                            <option value="">-- Selecione um equipamento --</option>
+                            <option value="controlador">Luz de Placa</option>
+                            <option value="fonte">Lanterna</option>
+                            <option value="sensor">PP M10</option>
+                            <option value="sensor">PP M8</option>
+                        </select>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="quantidade-produzida">Quantidade Produzida (unidades):</label>
+                        <input type="number" id="quantidade-produzida" min="1" max="500" placeholder="Ex: 10" required>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="responsavel">Matrícula ou Nome do Operador:</label>
+                        <input type="text" id="responsavel" placeholder="Ex: João Silva (Mat. 1042)" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primario btn-largura-total">
+                        Confirmar Produção e Descontar Insumos
+                    </button>
+
+                    <!-- Área de Feedback / Mensagem -->
+                    <div id="mensagem-producao" class="mensagem-alerta oculto"></div>
+                </form>
+
+                <!-- Painel Informativo da Receita Técnica (BOM) -->
+                <div class="card-receita">
+                    <h3>📋 Receita Técnica (Consumo por Unidade)</h3>
+                    <p id="descricao-receita">Selecione um produto ao lado para visualizar quais matérias-primas serão descontadas do estoque.</p>
+                    <ul id="lista-receita" class="lista-insumos-receita">
+                        <li>Aguardando seleção de produto...</li>
+                    </ul>
+
+                    <div class="historico-box">
+                        <h4>Últimos Registros de Produção:</h4>
+                        <ul id="historico-producao">
+                            <li>Nenhuma produção registrada nesta sessão.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BLOCO PARA CRIAR NOVA RECEITA DINÂMICA -->
+<div class="card-nova-receita" id="bloco-nova-receita">
+    <h3>Cadastrar Nova Receita</h3>
+
+    <div class="campo-form">
+        <label for="nome-nova-receita">Inserir receita</label>
+        <input type="text" id="nome-nova-receita" placeholder="Ex: Placa Fonte 12V EcoFerro">
+    </div>
+
+    <!-- Container onde novas linhas de seletor + quantidade vão surgindo -->
+    <div id="container-seletores-receita" class="seletores-receita"></div>
+
+    <!-- Botão logo abaixo das caixas de seleção -->
+    <button type="button" id="btn-finalizar-receita" class="btn btn-primario">
+        finalizar receita
+    </button>
+
+    <div id="mensagem-receita" class="mensagem-alerta oculto"></div>
+</div>
+
+    <!-- SEÇÃO 4: LOJA VIRTUAL INTERNA (PRODUTOS ACABADOS) -->
+    <section id="loja" class="secao secao-cinza">
+        <div class="container">
+            <h2 class="titulo-secao">Loja Virtual Interna</h2>
+            <p class="subtitulo-secao">Produtos acabados disponíveis para requisição pelos setores da Ecoferro.</p>
+
+            <div class="grid-loja" id="vitrine-produtos">
+                <!-- Cards gerados pelo script.js -->
+            </div>
+
+            <!-- Resumo do Pedido Interno -->
+            <div class="carrinho-painel" id="carrinho-painel">
+                <h3>🛒 Carrinho de Requisição Interna</h3>
+                <ul id="lista-carrinho">
+                    <li>Seu carrinho de requisição está vazio.</li>
+                </ul>
+                <div class="carrinho-rodape">
+                    <p>Total de itens: <strong id="total-itens-carrinho">0</strong> | Custo Interno: <strong id="valor-total-carrinho">R$ 0,00</strong></p>
+                    <button id="btn-finalizar-pedido" class="btn btn-primario">Finalizar Requisição</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RODAPÉ -->
+    <footer class="rodape">
+        <div class="container rodape-conteudo">
+            <div>
+                <h3>⚡ Ecoferro Eletrônica</h3>
+                <p>Sistema Interno de Controle de Estoque, Produção e Requisições.</p>
+            </div>
+            <div>
+                <p><strong>Setor:</strong> Engenharia e Montagem Eletrônica - Galpão B</p>
+                <p><strong>Suporte TI / Almoxarifado:</strong> Ramal 4092</p>
+            </div>
+        </div>
+        <div class="rodape-inferior">
+            <p>&copy; 2026 Ecoferro Indústria e Eletrônica. Uso exclusivo para colaboradores.</p>
+        </div>
+    </footer>
+
+    <!-- Importação do arquivo JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
