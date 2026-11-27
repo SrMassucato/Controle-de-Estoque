@@ -2,62 +2,84 @@
    DADOS INICIAIS DO SISTEMA (SIMULAÇÃO LOCAL NO NAVEGADOR)
    ========================================================================== */
 
+let filtroAtual = "todos";
+
 // Lista de matérias-primas no almoxarifado
 let materiasPrimas = [
-    { id: "Led", codigo: "L-001", nome: "Led", quantidade: 4000, minimo: 2000 },
-    { id: "Resistor", codigo: "R-001", nome: "Resistor 270R", quantidade: 5000, minimo: 2000 },
-    { id: "Fio Preto", codigo: "LP-005", nome: "Fio Preto Luz de placa", quantidade: 2000, minimo: 600 },
-    { id: "Parafuso Furado M6x16", codigo: "LP-002", nome: "Parafuso Furado M6x16", quantidade: 15000, minimo: 2000 },
-    { id: "Acabamento Luz de Placa", codigo: "LP-003", nome: "Arruela, Pressão e Porca", quantidade: 2500, minimo: 2000 },
-    { id: "Fio Vermelho", codigo: "LP-005", nome: "Fio Vermelho Luz de placa", quantidade: 2000, minimo: 600 }
+    { id: "led", codigo: "L-001", nome: "Led", quantidade: 4000, minimo: 2000 },
+    { id: "resistor_270r", codigo: "LP-001", nome: "Resistor 270R", quantidade: 5000, minimo: 2000 },
+    { id: "parafuso_m6x16", codigo: "LP-002", nome: "Parafuso Furado M6x16", quantidade: 15000, minimo: 2000 },
+    { id: "acabamento_luz_placa", codigo: "LP-005", nome: "Arruela, Pressão e Porca", quantidade: 2500, minimo: 2000 },
+    { id: "fio_vermelho", codigo: "LP-004", nome: "Fio Vermelho Luz de placa", quantidade: 2000, minimo: 600 },
+    { id: "fio_preto", codigo: "LP-003", nome: "Fio Preto Luz de placa", quantidade: 2000, minimo: 600 }
 ];
 
 // Receita técnica (quanto cada produto acabado consome de matéria-prima)
 const receitasProducao = {
-    controlador: {
-        nome: "Controlador EcoSense v2",
-        consumo: { resistor: 4, capacitor: 2, microcontrolador: 1, pcb: 1, solda: 10 }
-    },
-    fonte: {
-        nome: "Fonte Chaveada 24V EcoPower",
-        consumo: { resistor: 6, capacitor: 4, pcb: 1, solda: 15 }
-    },
-    sensor: {
-        nome: "Módulo Sensor Térmico",
-        consumo: { resistor: 2, capacitor: 1, pcb: 1, solda: 5 }
+    luz_de_placa: {
+        nome: "Conjunto Luz de Placa",
+        consumo: {
+            led: 1,
+            resistor_270r: 1,
+            fio_preto: 1,
+            fio_vermelho: 1,
+            parafuso_m6x16: 1,
+            acabamento_luz_placa: 1
+        }
     }
 };
 
-// Catálogo de produtos acabados para a Loja Virtual Interna
-let produtosLoja = [
-    {
-        id: "PLP-EC001",
-        nome: "Luz de Placa",
-        descricao: "Luz de led para placas, disponivel um unidades e pares.",
-        preco: 185.00,
-        estoque: 12,
-        imagem: "https://http2.mlstatic.com/D_NQ_NP_2X_898611-MLB92699208821_092025-F-luz-de-placa-led-parafuso-aco-par-12v-carro-ou-moto.webp"
-    },
-    {
-        id: "LANT-EC002",
-        nome: "Lanterna de Led",
-        descricao: "Lanterna de Led para freios disponivel em 3 cores diferentes.",
-        preco: 120.00,
-        estoque: 8,
-        imagem: "https://http2.mlstatic.com/D_NQ_NP_2X_714607-MLB47089212103_082021-F-lanterna-de-led-para-moto-universal-lente-fume.webp"
-    },
-    {
-        id: "PP10-EC003",
-        nome: "Slider de Proteção de carenagem",
-        descricao: "Slider para proteção de carenagens anti-quedas.",
-        preco: 65.00,
-        estoque: 20,
-        imagem: "https://http2.mlstatic.com/D_NQ_NP_2X_912039-MLB89074059046_082025-F.webp"
-    }
-];
+/* ==========================================================================
+   PERSISTÊNCIA LOCAL (SALVA AUTOMATICAMENTE NO NAVEGADOR)
+   ========================================================================== */
+const CHAVE_STORAGE = "ecoferro_eletronica_dados_v1";
 
-let carrinho = [];
-let filtroAtual = "todos";
+function salvarEstado() {
+    const historicoItens = historicoProducao
+        ? Array.from(historicoProducao.querySelectorAll("li"))
+            .map((li) => li.textContent)
+            .filter((texto) => texto !== "Nenhuma produção registrada nesta sessão.")
+        : [];
+
+    const estado = {
+        materiasPrimas,
+        receitasProducao,
+        historicoItens
+    };
+
+    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado));
+}
+
+function carregarEstado() {
+    const salvo = localStorage.getItem(CHAVE_STORAGE);
+    if (!salvo) return;
+
+    try {
+        const estado = JSON.parse(salvo);
+
+        if (Array.isArray(estado.materiasPrimas) && estado.materiasPrimas.length > 0) {
+            materiasPrimas = estado.materiasPrimas;
+        }
+
+        if (estado.receitasProducao && typeof estado.receitasProducao === "object") {
+            // Limpa as receitas padrão e carrega as salvas
+            Object.keys(receitasProducao).forEach((chave) => delete receitasProducao[chave]);
+            Object.assign(receitasProducao, estado.receitasProducao);
+        }
+
+        if (Array.isArray(estado.historicoItens) && estado.historicoItens.length > 0 && historicoProducao) {
+            historicoProducao.innerHTML = "";
+            primeiroRegistro = false;
+            estado.historicoItens.forEach((texto) => {
+                const li = document.createElement("li");
+                li.textContent = texto;
+                historicoProducao.appendChild(li);
+            });
+        }
+    } catch (erro) {
+        console.error("Erro ao carregar dados salvos:", erro);
+    }
+}
 
 /* ==========================================================================
    FUNCIONALIDADE 1: MENU RESPONSIVO INTERATIVO (MOBILE)
@@ -65,18 +87,22 @@ let filtroAtual = "todos";
 const menuToggle = document.getElementById("menu-toggle");
 const menuNavegacao = document.getElementById("menu-navegacao");
 
-menuToggle.addEventListener("click", () => {
-    menuNavegacao.classList.toggle("aberto");
-});
+if (menuToggle && menuNavegacao) {
+    menuToggle.addEventListener("click", () => {
+        menuNavegacao.classList.toggle("aberto");
+    });
+}
 
 /* ==========================================================================
-   FUNCIONALIDADE 2: TABELA DE MATÉRIAS-PRIMAS E REPOSIÇÃO
+   FUNCIONALIDADE 2: TABELA DE MATÉRIAS-PRIMAS E FILTROS
    ========================================================================== */
 function renderizarTabelaInsumos() {
     const corpoTabela = document.getElementById("tabela-insumos-corpo");
+    if (!corpoTabela) return;
+
     corpoTabela.innerHTML = "";
 
-    const insumosFiltrados = materiasPrimas.filter(item => {
+    const insumosFiltrados = materiasPrimas.filter((item) => {
         if (filtroAtual === "baixo") {
             return item.quantidade <= item.minimo;
         }
@@ -84,11 +110,11 @@ function renderizarTabelaInsumos() {
     });
 
     if (insumosFiltrados.length === 0) {
-        corpoTabela.innerHTML = `<tr><td colspan="6" style="text-align:center;">Nenhum insumo com estoque crítico no momento.</td></tr>`;
+        corpoTabela.innerHTML = `<tr><td colspan="5" style="text-align:center;">Nenhum insumo com estoque crítico no momento.</td></tr>`;
         return;
     }
 
-    insumosFiltrados.forEach(item => {
+    insumosFiltrados.forEach((item) => {
         const estoqueBaixo = item.quantidade <= item.minimo;
         const statusHtml = estoqueBaixo
             ? `<span class="status-badge status-baixo">⚠️ Repor Estoque</span>`
@@ -101,29 +127,17 @@ function renderizarTabelaInsumos() {
             <td><strong>${item.quantidade}</strong> un/g</td>
             <td>${item.minimo}</td>
             <td>${statusHtml}</td>
-            <td>
-                <button class="btn-pequeno" onclick="reporInsumo('${item.id}')">+ Repor 20</button>
-            </td>
         `;
         corpoTabela.appendChild(linha);
     });
 }
 
-// Função para repor estoque rapidamente
-function reporInsumo(id) {
-    const insumo = materiasPrimas.find(m => m.id === id);
-    if (insumo) {
-        insumo.quantidade += 20;
-        renderizarTabelaInsumos();
-    }
-}
-
 // Botões de filtro da tabela
-document.querySelectorAll(".btn-filtro").forEach(botao => {
+document.querySelectorAll(".btn-filtro").forEach((botao) => {
     botao.addEventListener("click", () => {
-        document.querySelectorAll(".btn-filtro").forEach(b => b.classList.remove("ativo"));
+        document.querySelectorAll(".btn-filtro").forEach((b) => b.classList.remove("ativo"));
         botao.classList.add("ativo");
-        filtroAtual = botao.getAttribute("data-filtro");
+        filtroAtual = botao.getAttribute("data-filtro") || "todos";
         renderizarTabelaInsumos();
     });
 });
@@ -135,27 +149,51 @@ const produtoSelect = document.getElementById("produto-select");
 const listaReceita = document.getElementById("lista-receita");
 const descricaoReceita = document.getElementById("descricao-receita");
 
+function atualizarSelectProdutosProducao() {
+    if (!produtoSelect) return;
+
+    const valorAtual = produtoSelect.value;
+    produtoSelect.innerHTML = '<option value="">-- Selecione um equipamento --</option>';
+
+    Object.entries(receitasProducao).forEach(([chave, receita]) => {
+        const option = document.createElement("option");
+        option.value = chave;
+        option.textContent = receita.nome;
+        produtoSelect.appendChild(option);
+    });
+
+    if (valorAtual && receitasProducao[valorAtual]) {
+        produtoSelect.value = valorAtual;
+    }
+}
+
 // Atualiza a receita técnica na tela ao escolher um produto
-produtoSelect.addEventListener("change", () => {
-    const escolha = produtoSelect.value;
-    listaReceita.innerHTML = "";
+if (produtoSelect) {
+    produtoSelect.addEventListener("change", () => {
+        const escolha = produtoSelect.value;
+        listaReceita.innerHTML = "";
 
-    if (!escolha || !receitasProducao[escolha]) {
-        descricaoReceita.textContent = "Selecione um produto ao lado para visualizar quais matérias-primas serão descontadas do estoque.";
-        listaReceita.innerHTML = "<li>Aguardando seleção de produto...</li>";
-        return;
-    }
+        if (!escolha || !receitasProducao[escolha]) {
+            descricaoReceita.textContent = "Selecione um produto ao lado para visualizar quais matérias-primas serão descontadas do estoque.";
+            listaReceita.innerHTML = "<li>Aguardando seleção de produto...</li>";
+            return;
+        }
 
-    const receita = receitasProducao[escolha];
-    descricaoReceita.textContent = `Para cada unidade de ${receita.nome}, o sistema descontará:`;
+        const receita = receitasProducao[escolha];
+        descricaoReceita.textContent = `Para cada unidade de ${receita.nome}, o sistema descontará:`;
 
-    for (const [idInsumo, qtdNecessaria] of Object.entries(receita.consumo)) {
-        const insumoObj = materiasPrimas.find(m => m.id === idInsumo);
-        const li = document.createElement("li");
-        li.textContent = `${qtdNecessaria}x ${insumoObj.nome} (Disponível: ${insumoObj.quantidade})`;
-        listaReceita.appendChild(li);
-    }
-});
+        for (const [idInsumo, qtdNecessaria] of Object.entries(receita.consumo)) {
+            const insumoObj = materiasPrimas.find((m) => m.id === idInsumo);
+            const li = document.createElement("li");
+            if (insumoObj) {
+                li.textContent = `${qtdNecessaria}x ${insumoObj.nome} (Disponível: ${insumoObj.quantidade})`;
+            } else {
+                li.textContent = `${qtdNecessaria}x Insumo não encontrado (${idInsumo})`;
+            }
+            listaReceita.appendChild(li);
+        }
+    });
+}
 
 // Validação do formulário e execução do desconto de produção
 const formProducao = document.getElementById("form-producao");
@@ -163,216 +201,137 @@ const mensagemProducao = document.getElementById("mensagem-producao");
 const historicoProducao = document.getElementById("historico-producao");
 let primeiroRegistro = true;
 
-formProducao.addEventListener("submit", (evento) => {
-    evento.preventDefault();
-
-    const produtoId = produtoSelect.value;
-    const qtdProduzida = parseInt(document.getElementById("quantidade-produzida").value);
-    const responsavel = document.getElementById("responsavel").value.trim();
-
-    if (!produtoId || isNaN(qtdProduzida) || qtdProduzida <= 0 || responsavel.length < 3) {
-        exibirMensagem("Preencha todos os campos corretamente antes de confirmar.", "erro");
-        return;
-    }
-
-    const receita = receitasProducao[produtoId];
-
-    // 1. Verificar se há matéria-prima suficiente para produzir o lote
-    for (const [idInsumo, qtdPorUnidade] of Object.entries(receita.consumo)) {
-        const insumo = materiasPrimas.find(m => m.id === idInsumo);
-        const totalNecessario = qtdPorUnidade * qtdProduzida;
-
-        if (insumo.quantidade < totalNecessario) {
-            exibirMensagem(
-                `Estoque insuficiente de "${insumo.nome}". Necessário: ${totalNecessario}, Disponível: ${insumo.quantidade}.`,
-                "erro"
-            );
-            return;
-        }
-    }
-
-    // 2. Descontar matérias-primas do almoxarifado
-    for (const [idInsumo, qtdPorUnidade] of Object.entries(receita.consumo)) {
-        const insumo = materiasPrimas.find(m => m.id === idInsumo);
-        insumo.quantidade -= qtdPorUnidade * qtdProduzida;
-    }
-
-    // 3. Aumentar o estoque do produto acabado na Loja Interna
-    const produtoAcabado = produtosLoja.find(p => p.id === produtoId);
-    if (produtoAcabado) {
-        produtoAcabado.estoque += qtdProduzida;
-    }
-
-    // Atualizar telas e histórico
-    renderizarTabelaInsumos();
-    renderizarLoja();
-    produtoSelect.dispatchEvent(new Event("change"));
-
-    if (primeiroRegistro) {
-        historicoProducao.innerHTML = "";
-        primeiroRegistro = false;
-    }
-
-    const itemHistorico = document.createElement("li");
-    itemHistorico.textContent = `+${qtdProduzida}x ${receita.nome} — Operador: ${responsavel}`;
-    historicoProducao.prepend(itemHistorico);
-
-    exibirMensagem(
-        `Produção de ${qtdProduzida}x ${receita.nome} registrada! Matérias-primas descontadas com sucesso.`,
-        "sucesso"
-    );
-
-    formProducao.reset();
-    listaReceita.innerHTML = "<li>Aguardando seleção de produto...</li>";
-});
-
 function exibirMensagem(texto, tipo) {
+    if (!mensagemProducao) return;
     mensagemProducao.textContent = texto;
     mensagemProducao.className = `mensagem-alerta ${tipo}`;
 }
 
-/* ==========================================================================
-   FUNCIONALIDADE 4: LOJA VIRTUAL INTERNA E CARRINHO DE REQUISIÇÃO
-   ========================================================================== */
-function renderizarLoja() {
-    const vitrine = document.getElementById("vitrine-produtos");
-    vitrine.innerHTML = "";
+if (formProducao) {
+    formProducao.addEventListener("submit", (evento) => {
+        evento.preventDefault();
 
-    produtosLoja.forEach(produto => {
-        const card = document.createElement("div");
-        card.className = "card-produto";
+        const produtoId = produtoSelect.value;
+        const qtdProduzida = parseInt(document.getElementById("quantidade-produzida").value, 10);
+        const responsavel = document.getElementById("responsavel").value.trim();
 
-        card.innerHTML = `
-            <img src="${produto.imagem}" alt="${produto.nome}">
-            <div class="card-produto-corpo">
-                <div>
-                    <h3>${produto.nome}</h3>
-                    <p>${produto.descricao}</p>
-                </div>
-                <div>
-                    <p class="produto-estoque">Disponível em estoque: <strong>${produto.estoque} un.</strong></p>
-                    <p class="produto-preco">R$ ${produto.preco.toFixed(2).replace(".", ",")}</p>
-                    <button class="btn btn-primario btn-largura-total" onclick="adicionarAoCarrinho('${produto.id}')">
-                        Requisitar Item
-                    </button>
-                </div>
-            </div>
-        `;
-        vitrine.appendChild(card);
-    });
-}
+        if (!produtoId || isNaN(qtdProduzida) || qtdProduzida <= 0 || responsavel.length < 3) {
+            exibirMensagem("Preencha todos os campos corretamente antes de confirmar.", "erro");
+            return;
+        }
 
-function adicionarAoCarrinho(produtoId) {
-    const produto = produtosLoja.find(p => p.id === produtoId);
+        const receita = receitasProducao[produtoId];
+        if (!receita) {
+            exibirMensagem("Receita selecionada não encontrada.", "erro");
+            return;
+        }
 
-    if (!produto || produto.estoque <= 0) {
-        alert("Produto sem estoque disponível! Produza mais unidades na seção acima.");
-        return;
-    }
+        // 1. Verificar se há matéria-prima suficiente para produzir o lote
+        for (const [idInsumo, qtdPorUnidade] of Object.entries(receita.consumo)) {
+            const insumo = materiasPrimas.find((m) => m.id === idInsumo);
+            const totalNecessario = qtdPorUnidade * qtdProduzida;
 
-    const itemNoCarrinho = carrinho.find(c => c.id === produtoId);
-    const qtdAtualNoCarrinho = itemNoCarrinho ? itemNoCarrinho.quantidade : 0;
+            if (!insumo || insumo.quantidade < totalNecessario) {
+                const nomeExibicao = insumo ? insumo.nome : idInsumo;
+                const disponivelExibicao = insumo ? insumo.quantidade : 0;
+                exibirMensagem(
+                    `Estoque insuficiente de "${nomeExibicao}". Necessário: ${totalNecessario}, Disponível: ${disponivelExibicao}.`,
+                    "erro"
+                );
+                return;
+            }
+        }
 
-    if (qtdAtualNoCarrinho >= produto.estoque) {
-        alert("Você já atingiu o limite disponível em estoque para este produto.");
-        return;
-    }
+        // 2. Descontar matérias-primas do almoxarifado
+        for (const [idInsumo, qtdPorUnidade] of Object.entries(receita.consumo)) {
+            const insumo = materiasPrimas.find((m) => m.id === idInsumo);
+            insumo.quantidade -= qtdPorUnidade * qtdProduzida;
+        }
 
-    if (itemNoCarrinho) {
-        itemNoCarrinho.quantidade += 1;
-    } else {
-        carrinho.push({
-            id: produto.id,
-            nome: produto.nome,
-            preco: produto.preco,
-            quantidade: 1
-        });
-    }
+        salvarEstado();
 
-    atualizarCarrinhoUI();
-}
+        // Atualizar telas e histórico
+        renderizarTabelaInsumos();
+        atualizarSelectEntradaMP();
+        repopularSeletoresReceita();
+        produtoSelect.dispatchEvent(new Event("change"));
 
-function atualizarCarrinhoUI() {
-    const listaCarrinho = document.getElementById("lista-carrinho");
-    const contadorMenu = document.getElementById("contador-carrinho");
-    const totalItensEl = document.getElementById("total-itens-carrinho");
-    const valorTotalEl = document.getElementById("valor-total-carrinho");
+        if (primeiroRegistro && historicoProducao) {
+            historicoProducao.innerHTML = "";
+            primeiroRegistro = false;
+        }
 
-    listaCarrinho.innerHTML = "";
-    let totalItens = 0;
-    let valorTotal = 0;
+        if (historicoProducao) {
+            const itemHistorico = document.createElement("li");
+            itemHistorico.textContent = `+${qtdProduzida}x ${receita.nome} — Operador: ${responsavel}`;
+            historicoProducao.prepend(itemHistorico);
+        }
 
-    if (carrinho.length === 0) {
-        listaCarrinho.innerHTML = "<li>Seu carrinho de requisição está vazio.</li>";
-    } else {
-        carrinho.forEach(item => {
-            totalItens += item.quantidade;
-            valorTotal += item.preco * item.quantidade;
+        exibirMensagem(
+            `Produção de ${qtdProduzida}x ${receita.nome} registrada! Matérias-primas descontadas com sucesso.`,
+            "sucesso"
+        );
 
-            const li = document.createElement("li");
-            li.textContent = `${item.quantidade}x ${item.nome} — R$ ${(item.preco * item.quantidade).toFixed(2).replace(".", ",")}`;
-            listaCarrinho.appendChild(li);
-        });
-    }
-
-    contadorMenu.textContent = totalItens;
-    totalItensEl.textContent = totalItens;
-    valorTotalEl.textContent = `R$ ${valorTotal.toFixed(2).replace(".", ",")}`;
-}
-
-document.getElementById("btn-finalizar-pedido").addEventListener("click", () => {
-    if (carrinho.length === 0) {
-        alert("Adicione pelo menos um produto ao carrinho antes de finalizar a requisição.");
-        return;
-    }
-
-    // Desconta os produtos acabados do estoque da loja
-    carrinho.forEach(itemCarrinho => {
-        const produto = produtosLoja.find(p => p.id === itemCarrinho.id);
-        if (produto) {
-            produto.estoque -= itemCarrinho.quantidade;
+        formProducao.reset();
+        if (listaReceita) {
+            listaReceita.innerHTML = "<li>Aguardando seleção de produto...</li>";
         }
     });
+}
 
-    alert("Requisição interna confirmada com sucesso! Os produtos foram reservados para seu setor.");
-    carrinho = [];
-    atualizarCarrinhoUI();
-    renderizarLoja();
-});
+/* ==========================================================================
+   CRIADOR DE RECEITA COM SELETORES EM CASCATA
+   ========================================================================== */
 const containerSeletores = document.getElementById("container-seletores-receita");
 const btnFinalizarReceita = document.getElementById("btn-finalizar-receita");
 const inputNomeReceita = document.getElementById("nome-nova-receita");
 const mensagemReceita = document.getElementById("mensagem-receita");
 
-function criarLinhaSeletorInsumo(indice) {
-    const linha = document.createElement("div");
-    linha.className = "linha-insumo-receita";
-    linha.dataset.indice = indice;
-
-    // Caixa de seleção com todos os insumos registrados
-    const select = document.createElement("select");
-    select.className = "select-insumo-receita";
+function preencherSelectInsumos(selectElement, valorSelecionado = "") {
+    selectElement.innerHTML = "";
 
     const opcaoPadrao = document.createElement("option");
     opcaoPadrao.value = "";
     opcaoPadrao.textContent = "-- Selecione um insumo registrado --";
-    select.appendChild(opcaoPadrao);
+    selectElement.appendChild(opcaoPadrao);
 
     materiasPrimas.forEach((insumo) => {
         const option = document.createElement("option");
         option.value = insumo.id;
         option.textContent = `${insumo.codigo} - ${insumo.nome} (Estoque: ${insumo.quantidade})`;
-        select.appendChild(option);
+        selectElement.appendChild(option);
     });
 
-    // Quantidade consumida por unidade produzida
+    if (valorSelecionado) {
+        selectElement.value = valorSelecionado;
+    }
+}
+
+function repopularSeletoresReceita() {
+    if (!containerSeletores) return;
+    containerSeletores.querySelectorAll("select.select-insumo-receita").forEach((selectEl) => {
+        preencherSelectInsumos(selectEl, selectEl.value);
+    });
+}
+
+function criarLinhaSeletorInsumo(indice) {
+    if (!containerSeletores) return;
+
+    const linha = document.createElement("div");
+    linha.className = "linha-insumo-receita";
+    linha.dataset.indice = indice;
+
+    const select = document.createElement("select");
+    select.className = "select-insumo-receita";
+    preencherSelectInsumos(select);
+
     const inputQtd = document.createElement("input");
     inputQtd.type = "number";
     inputQtd.min = "1";
     inputQtd.placeholder = "Qtd / un.";
     inputQtd.value = "1";
 
-    // Ao selecionar um insumo, abre automaticamente uma nova caixa de seleção abaixo
+    // Ao alterar/selecionar um insumo, cria a próxima caixa caso ainda não exista
     select.addEventListener("change", () => {
         const proximaLinha = containerSeletores.querySelector(
             `.linha-insumo-receita[data-indice="${indice + 1}"]`
@@ -387,62 +346,165 @@ function criarLinhaSeletorInsumo(indice) {
     containerSeletores.appendChild(linha);
 }
 
-// Inicia com a primeira caixa de seleção disponível
-criarLinhaSeletorInsumo(0);
+if (btnFinalizarReceita) {
+    btnFinalizarReceita.addEventListener("click", () => {
+        const nomeReceita = inputNomeReceita ? inputNomeReceita.value.trim() : "";
 
-// Salva a receita ao clicar em "finalizar receita"
-btnFinalizarReceita.addEventListener("click", () => {
-    const nomeReceita = inputNomeReceita.value.trim();
-    if (!nomeReceita) {
-        mensagemReceita.textContent = "Digite o nome da receita em 'Inserir receita'.";
-        mensagemReceita.className = "mensagem-alerta erro";
-        return;
-    }
+        if (!nomeReceita) {
+            if (mensagemReceita) {
+                mensagemReceita.textContent = "Digite o nome da receita em 'Inserir receita'.";
+                mensagemReceita.className = "mensagem-alerta erro";
+            }
+            return;
+        }
 
-    const linhas = containerSeletores.querySelectorAll(".linha-insumo-receita");
-    const consumo = {};
+        const linhas = containerSeletores ? containerSeletores.querySelectorAll(".linha-insumo-receita") : [];
+        const consumo = {};
 
-    linhas.forEach((linha) => {
-        const insumoId = linha.querySelector("select").value;
-        const qtd = parseInt(linha.querySelector("input").value, 10);
-        if (insumoId && !isNaN(qtd) && qtd > 0) {
-            consumo[insumoId] = (consumo[insumoId] || 0) + qtd;
+        linhas.forEach((linha) => {
+            const insumoId = linha.querySelector("select").value;
+            const qtd = parseInt(linha.querySelector("input").value, 10);
+            if (insumoId && !isNaN(qtd) && qtd > 0) {
+                consumo[insumoId] = (consumo[insumoId] || 0) + qtd;
+            }
+        });
+
+        if (Object.keys(consumo).length === 0) {
+            if (mensagemReceita) {
+                mensagemReceita.textContent = "Selecione ao menos um insumo e uma quantidade válida.";
+                mensagemReceita.className = "mensagem-alerta erro";
+            }
+            return;
+        }
+
+        const chaveId = nomeReceita
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "_");
+
+        receitasProducao[chaveId] = {
+            nome: nomeReceita,
+            consumo
+        };
+
+        salvarEstado();
+
+        atualizarSelectProdutosProducao();
+        if (produtoSelect) {
+            produtoSelect.value = chaveId;
+            produtoSelect.dispatchEvent(new Event("change"));
+        }
+
+        if (mensagemReceita) {
+            mensagemReceita.textContent = `Receita "${nomeReceita}" salva e liberada na linha de produção!`;
+            mensagemReceita.className = "mensagem-alerta sucesso";
+        }
+
+        if (inputNomeReceita) inputNomeReceita.value = "";
+        if (containerSeletores) {
+            containerSeletores.innerHTML = "";
+            criarLinhaSeletorInsumo(0);
+        }
+    });
+}
+
+/* ==========================================================================
+   EXPORTAR DADOS PARA ARQUIVO EXCEL (.XLS MULTI-ABAS) SEM BIBLIOTECAS
+   ========================================================================== */
+const botoesExportarExcel = document.querySelectorAll(".btn-exportar-excel");
+
+function exportarExcelEcoferro() {
+    // ABA 1: Matérias-Primas
+    const linhasMP = [
+        criarLinhaXml(["ID", "Código", "Matéria-Prima", "Quantidade Atual", "Estoque Mínimo", "Status"], true)
+    ];
+
+    materiasPrimas.forEach((item) => {
+        const status = item.quantidade <= item.minimo ? "Repor Estoque" : "Normal";
+        linhasMP.push(
+            criarLinhaXml([item.id, item.codigo, item.nome, item.quantidade, item.minimo, status])
+        );
+    });
+
+    // ABA 2: Pronto (Produtos/Receitas cadastradas e consumo por unidade)
+    const linhasPronto = [
+        criarLinhaXml(["Chave", "Produto / Receita", "Insumo (ID / Nome)", "Consumo por Unidade"], true)
+    ];
+
+    Object.entries(receitasProducao).forEach(([chave, receita]) => {
+        const entradas = Object.entries(receita.consumo || {});
+        if (entradas.length === 0) {
+            linhasPronto.push(criarLinhaXml([chave, receita.nome, "Sem insumos", 0]));
+        } else {
+            entradas.forEach(([idInsumo, qtdPorUnidade]) => {
+                const mp = materiasPrimas.find((m) => m.id === idInsumo);
+                const nomeInsumo = mp ? `${mp.codigo} - ${mp.nome}` : idInsumo;
+                linhasPronto.push(
+                    criarLinhaXml([chave, receita.nome, nomeInsumo, qtdPorUnidade])
+                );
+            });
         }
     });
 
-    if (Object.keys(consumo).length === 0) {
-        mensagemReceita.textContent = "Selecione ao menos um insumo e uma quantidade válida.";
-        mensagemReceita.className = "mensagem-alerta erro";
-        return;
+    // ABA 3: Histórico de Produção
+    const registrosHistorico = historicoProducao
+        ? Array.from(historicoProducao.querySelectorAll("li"))
+            .map((li) => li.textContent.trim())
+            .filter((txt) => txt && txt !== "Nenhuma produção registrada nesta sessão.")
+        : [];
+
+    const linhasHistorico = [
+        criarLinhaXml(["Registro de Produção"], true)
+    ];
+
+    if (registrosHistorico.length === 0) {
+        linhasHistorico.push(criarLinhaXml(["Nenhuma produção registrada nesta sessão."]));
+    } else {
+        registrosHistorico.forEach((registro) => {
+            linhasHistorico.push(criarLinhaXml([registro]));
+        });
     }
 
-    // Gera um ID simples e adiciona a receita ao sistema e ao seletor de produção
-    const chaveId = nomeReceita
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "_");
+    const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+          xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:x="urn:schemas-microsoft-com:office:excel"
+          xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+    <Styles>
+        <Style ss:ID="Cabecalho">
+            <Font ss:Bold="1" ss:Color="#FFFFFF"/>
+            <Interior ss:Color="#0F172A" ss:Pattern="Solid"/>
+        </Style>
+    </Styles>
+    ${criarAbaXml("Materias Primas", linhasMP)}
+    ${criarAbaXml("Pronto", linhasPronto)}
+    ${criarAbaXml("Historico Producao", linhasHistorico)}
+</Workbook>`;
 
-    receitasProducao[chaveId] = {
-        nome: nomeReceita,
-        consumo
-    };
+    const blob = new Blob([workbookXml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const linkDownload = document.createElement("a");
+    const dataHoje = new Date().toISOString().slice(0, 10);
 
-    const novaOpcao = document.createElement("option");
-    novaOpcao.value = chaveId;
-    novaOpcao.textContent = nomeReceita;
-    produtoSelect.appendChild(novaOpcao);
-    produtoSelect.value = chaveId;
-    produtoSelect.dispatchEvent(new Event("change"));
+    linkDownload.href = url;
+    linkDownload.download = `ecoferro-eletronica-${dataHoje}.xls`;
+    document.body.appendChild(linkDownload);
+    linkDownload.click();
+    document.body.removeChild(linkDownload);
+    URL.revokeObjectURL(url);
 
-    mensagemReceita.textContent = `Receita "${nomeReceita}" salva e liberada na linha de produção!`;
-    mensagemReceita.className = "mensagem-alerta sucesso";
+    if (mensagemReceita) {
+        mensagemReceita.textContent = "Arquivo Excel gerado com as abas 'Materias Primas', 'Pronto' e 'Historico Producao'!";
+        mensagemReceita.className = "mensagem-alerta sucesso";
+    }
+}
 
-    // Reseta os campos para criar outra receita se precisar
-    inputNomeReceita.value = "";
-    containerSeletores.innerHTML = "";
-    criarLinhaSeletorInsumo(0);
+botoesExportarExcel.forEach((botao) => {
+    botao.addEventListener("click", exportarExcelEcoferro);
 });
+
 /* ==========================================================================
    NOVA MATÉRIA-PRIMA E ENTRADA DE ESTOQUE
    ========================================================================== */
@@ -453,8 +515,9 @@ const formEntradaMP = document.getElementById("form-entrada-mp");
 const selectEntradaMP = document.getElementById("entrada-mp-select");
 const mensagemEntradaMP = document.getElementById("mensagem-entrada-mp");
 
-// Preenche o <select> com as matérias-primas já registradas
 function atualizarSelectEntradaMP() {
+    if (!selectEntradaMP) return;
+
     selectEntradaMP.innerHTML = '<option value="">-- Selecione um material --</option>';
 
     materiasPrimas.forEach((item) => {
@@ -465,78 +528,102 @@ function atualizarSelectEntradaMP() {
     });
 }
 
-// 1ª Caixa: Adicionar nova matéria-prima (Nome, ID, Estoque Mínimo)
-formNovaMP.addEventListener("submit", (evento) => {
-    evento.preventDefault();
+if (formNovaMP) {
+    formNovaMP.addEventListener("submit", (evento) => {
+        evento.preventDefault();
 
-    const nome = document.getElementById("mp-nome").value.trim();
-    const codigo = document.getElementById("mp-id").value.trim().toUpperCase();
-    const minimo = parseInt(document.getElementById("mp-minimo").value, 10);
+        const nome = document.getElementById("mp-nome").value.trim();
+        const codigo = document.getElementById("mp-id").value.trim().toUpperCase();
+        const minimo = parseInt(document.getElementById("mp-minimo").value, 10);
 
-    if (!nome || !codigo || isNaN(minimo) || minimo < 1) {
-        mensagemNovaMP.textContent = "Preencha Nome, ID e Estoque Mínimo válidos.";
-        mensagemNovaMP.className = "mensagem-alerta erro";
-        return;
-    }
+        if (!nome || !codigo || isNaN(minimo) || minimo < 1) {
+            if (mensagemNovaMP) {
+                mensagemNovaMP.textContent = "Preencha Nome, ID e Estoque Mínimo válidos.";
+                mensagemNovaMP.className = "mensagem-alerta erro";
+            }
+            return;
+        }
 
-    const idInterno = codigo.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-    const jaExiste = materiasPrimas.some(
-        (m) => m.id === idInterno || m.codigo.toUpperCase() === codigo
-    );
+        const idInterno = codigo.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+        const jaExiste = materiasPrimas.some(
+            (m) => m.id === idInterno || m.codigo.toUpperCase() === codigo
+        );
 
-    if (jaExiste) {
-        mensagemNovaMP.textContent = "Já existe uma matéria-prima com esse ID/código.";
-        mensagemNovaMP.className = "mensagem-alerta erro";
-        return;
-    }
+        if (jaExiste) {
+            if (mensagemNovaMP) {
+                mensagemNovaMP.textContent = "Já existe uma matéria-prima com esse ID/código.";
+                mensagemNovaMP.className = "mensagem-alerta erro";
+            }
+            return;
+        }
 
-    materiasPrimas.push({
-        id: idInterno,
-        codigo,
-        nome,
-        quantidade: 0,
-        minimo
+        materiasPrimas.push({
+            id: idInterno,
+            codigo,
+            nome,
+            quantidade: 0,
+            minimo
+        });
+
+        salvarEstado();
+
+        renderizarTabelaInsumos();
+        atualizarSelectEntradaMP();
+        repopularSeletoresReceita();
+
+        if (mensagemNovaMP) {
+            mensagemNovaMP.textContent = `Matéria-prima "${nome}" (${codigo}) cadastrada com estoque inicial 0.`;
+            mensagemNovaMP.className = "mensagem-alerta sucesso";
+        }
+        formNovaMP.reset();
     });
+}
 
-    renderizarTabelaInsumos();
-    atualizarSelectEntradaMP();
+if (formEntradaMP) {
+    formEntradaMP.addEventListener("submit", (evento) => {
+        evento.preventDefault();
 
-    mensagemNovaMP.textContent = `Matéria-prima "${nome}" (${codigo}) cadastrada com estoque inicial 0.`;
-    mensagemNovaMP.className = "mensagem-alerta sucesso";
-    formNovaMP.reset();
-});
+        const idSelecionado = selectEntradaMP.value;
+        const qtdChegou = parseInt(document.getElementById("entrada-mp-qtd").value, 10);
 
-// 2ª Caixa: Registrar entrada de matéria-prima existente
-formEntradaMP.addEventListener("submit", (evento) => {
-    evento.preventDefault();
+        if (!idSelecionado || isNaN(qtdChegou) || qtdChegou < 1) {
+            if (mensagemEntradaMP) {
+                mensagemEntradaMP.textContent = "Selecione um material e informe a quantidade que chegou.";
+                mensagemEntradaMP.className = "mensagem-alerta erro";
+            }
+            return;
+        }
 
-    const idSelecionado = selectEntradaMP.value;
-    const qtdChegou = parseInt(document.getElementById("entrada-mp-qtd").value, 10);
+        const insumo = materiasPrimas.find((m) => m.id === idSelecionado);
+        if (!insumo) {
+            if (mensagemEntradaMP) {
+                mensagemEntradaMP.textContent = "Material não encontrado.";
+                mensagemEntradaMP.className = "mensagem-alerta erro";
+            }
+            return;
+        }
 
-    if (!idSelecionado || isNaN(qtdChegou) || qtdChegou < 1) {
-        mensagemEntradaMP.textContent = "Selecione um material e informe a quantidade que chegou.";
-        mensagemEntradaMP.className = "mensagem-alerta erro";
-        return;
-    }
+        insumo.quantidade += qtdChegou;
 
-    const insumo = materiasPrimas.find((m) => m.id === idSelecionado);
-    if (!insumo) {
-        mensagemEntradaMP.textContent = "Material não encontrado.";
-        mensagemEntradaMP.className = "mensagem-alerta erro";
-        return;
-    }
+        salvarEstado();
 
-    insumo.quantidade += qtdChegou;
+        renderizarTabelaInsumos();
+        atualizarSelectEntradaMP();
+        repopularSeletoresReceita();
 
-    renderizarTabelaInsumos();
-    atualizarSelectEntradaMP();
+        if (mensagemEntradaMP) {
+            mensagemEntradaMP.textContent = `Entrada de +${qtdChegou} em "${insumo.nome}" registrada! Novo saldo: ${insumo.quantidade}.`;
+            mensagemEntradaMP.className = "mensagem-alerta sucesso";
+        }
+        formEntradaMP.reset();
+    });
+}
 
-    mensagemEntradaMP.textContent = `Entrada de +${qtdChegou} em "${insumo.nome}" registrada! Novo saldo: ${insumo.quantidade}.`;
-    mensagemEntradaMP.className = "mensagem-alerta sucesso";
-    formEntradaMP.reset();
-});
 /* ==========================================================================
    INICIALIZAÇÃO DA PÁGINA
    ========================================================================== */
+carregarEstado();
 renderizarTabelaInsumos();
-renderizarLoja();
+atualizarSelectEntradaMP();
+atualizarSelectProdutosProducao();
+criarLinhaSeletorInsumo(0);
