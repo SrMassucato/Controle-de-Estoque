@@ -124,6 +124,10 @@ body {
     transform: translateY(-2px);
 }
 
+ .hero-botoes .btn-exportar-excel {
+    cursor: pointer;
+}
+
 .btn-secundario {
     background-color: transparent;
     color: #ffffff;
@@ -429,6 +433,20 @@ body {
     border: 1px solid var(--cor-borda);
     box-shadow: var(--sombra);
     margin-top: 2rem;
+}
+
+.card-nova-receita .btn + .btn {
+    margin-top: 0.7rem;
+}
+
+.btn-secundario-escuro {
+    background-color: var(--cor-primaria);
+    color: #ffffff;
+}
+
+.btn-secundario-escuro:hover {
+    background-color: #1e293b;
+    transform: translateY(-2px);
 }
 
 .seletores-receita {
