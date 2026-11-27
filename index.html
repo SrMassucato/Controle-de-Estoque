@@ -27,7 +27,6 @@
                     <li><a href="#sobre">Sobre o Setor</a></li>
                     <li><a href="#materias-primas">Matérias-Primas</a></li>
                     <li><a href="#producao">Simulador de Produção</a></li>
-                    <li><a href="#loja">Loja Interna (<span id="contador-carrinho">0</span>)</a></li>
                 </ul>
             </nav>
         </div>
@@ -44,7 +43,10 @@
                 </p>
                 <div class="hero-botoes">
                     <a href="#producao" class="btn btn-primario">Registrar Produção</a>
-                    <a href="#loja" class="btn btn-secundario">Ver Produtos Montados</a>
+                    <a href="#materias-primas" class="btn btn-secundario">Ver Matérias-Primas</a>
+                    <button type="button" class="btn btn-secundario-escuro btn-exportar-excel">
+                    📊 Criar Arquivo Excel
+                    </button>
                 </div>
             </div>
             <div class="hero-imagem">
@@ -66,7 +68,7 @@
 
                     <div class="campo-form">
                         <label for="mp-nome">Nome da Matéria-Prima:</label>
-                        <input type="text" id="mp-nome" placeholder="Ex: Capacitor Cerâmico 100nF" required>
+                        <input type="text" id="mp-nome" placeholder="Ex: Placa de LP" required>
                     </div>
 
                     <div class="campo-form">
@@ -76,7 +78,7 @@
 
                     <div class="campo-form">
                         <label for="mp-minimo">Estoque Mínimo:</label>
-                        <input type="number" id="mp-minimo" min="1" placeholder="Ex: 30" required>
+                        <input type="number" id="mp-minimo" min="1" placeholder="Ex: 500" required>
                     </div>
 
                     <button type="submit" class="btn btn-primario btn-largura-total">
@@ -100,7 +102,7 @@
 
                         <div class="campo-form">
                             <label for="entrada-mp-qtd">Quantidade que Chegou:</label>
-                            <input type="number" id="entrada-mp-qtd" min="1" placeholder="Ex: 50" required>
+                            <input type="number" id="entrada-mp-qtd" min="1" placeholder="Ex: 500" required>
                         </div>
                     </div>
 
@@ -136,7 +138,6 @@
                             <th>Quantidade Atual</th>
                             <th>Estoque Mínimo</th>
                             <th>Status</th>
-                            <th>Ação Rápida</th>
                         </tr>
                     </thead>
                     <tbody id="tabela-insumos-corpo">
@@ -171,12 +172,12 @@
 
                     <div class="campo-form">
                         <label for="quantidade-produzida">Quantidade Produzida (unidades):</label>
-                        <input type="number" id="quantidade-produzida" min="1" max="500" placeholder="Ex: 10" required>
+                        <input type="number" id="quantidade-produzida" min="1" max="500" placeholder="Ex: 500" required>
                     </div>
 
                     <div class="campo-form">
-                        <label for="responsavel">Matrícula ou Nome do Operador:</label>
-                        <input type="text" id="responsavel" placeholder="Ex: João Silva (Mat. 1042)" required>
+                        <label for="responsavel">Operador:</label>
+                        <input type="text" id="responsavel" placeholder="Ex: Fulano de Ciclano" required>
                     </div>
 
                     <button type="submit" class="btn btn-primario btn-largura-total">
@@ -212,7 +213,7 @@
 
     <div class="campo-form">
         <label for="nome-nova-receita">Inserir receita</label>
-        <input type="text" id="nome-nova-receita" placeholder="Ex: Placa Fonte 12V EcoFerro">
+        <input type="text" id="nome-nova-receita" placeholder="Ex: Luz de Placa Bloco">
     </div>
 
     <!-- Container onde novas linhas de seletor + quantidade vão surgindo -->
@@ -222,33 +223,19 @@
     <button type="button" id="btn-finalizar-receita" class="btn btn-primario">
         finalizar receita
     </button>
+    <button type="button" id="btn-finalizar-receita" class="btn btn-primario">
+                    finalizar receita
+                </button>
+
+                <!-- COLE AQUI: BOTÃO PARA CRIAR ARQUIVO EXCEL -->
+                <button type="button" id="btn-exportar-excel" class="btn btn-secundario-escuro">
+                    📊 Criar Arquivo Excel
+                </button>
+
+                <div id="mensagem-receita" class="mensagem-alerta oculto"></div>
 
     <div id="mensagem-receita" class="mensagem-alerta oculto"></div>
 </div>
-
-    <!-- SEÇÃO 4: LOJA VIRTUAL INTERNA (PRODUTOS ACABADOS) -->
-    <section id="loja" class="secao secao-cinza">
-        <div class="container">
-            <h2 class="titulo-secao">Loja Virtual Interna</h2>
-            <p class="subtitulo-secao">Produtos acabados disponíveis para requisição pelos setores da Ecoferro.</p>
-
-            <div class="grid-loja" id="vitrine-produtos">
-                <!-- Cards gerados pelo script.js -->
-            </div>
-
-            <!-- Resumo do Pedido Interno -->
-            <div class="carrinho-painel" id="carrinho-painel">
-                <h3>🛒 Carrinho de Requisição Interna</h3>
-                <ul id="lista-carrinho">
-                    <li>Seu carrinho de requisição está vazio.</li>
-                </ul>
-                <div class="carrinho-rodape">
-                    <p>Total de itens: <strong id="total-itens-carrinho">0</strong> | Custo Interno: <strong id="valor-total-carrinho">R$ 0,00</strong></p>
-                    <button id="btn-finalizar-pedido" class="btn btn-primario">Finalizar Requisição</button>
-                </div>
-            </div>
-        </div>
-    </section>
 
     <!-- RODAPÉ -->
     <footer class="rodape">
