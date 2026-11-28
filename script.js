@@ -25,9 +25,34 @@ const receitasProducao = {
             fio_vermelho: 1,
             parafuso_m6x16: 1,
             acabamento_luz_placa: 1
-        }
+        },
+        processos: [
+            "Separação de componentes (Almoxarifado)",
+            "Corte, decapagem e preparação de fios",
+            "Soldagem e conexão elétrica",
+            "Montagem mecânica / fixação",
+            "Teste funcional / bancada",
+            "Acabamento, etiquetagem e embalagem"
+        ]
     }
 };
+
+// [ADICIONADO 1] Processos padrão do setor eletrônico e linhas ativas em produção
+const processosSetorDisponiveis = [
+    "Separação de componentes (Almoxarifado)",
+    "Corte, decapagem e preparação de fios",
+    "Montagem mecânica / fixação",
+    "Soldagem e conexão elétrica",
+    "Inspeção visual e teste de continuidade",
+    "Teste funcional / bancada",
+    "Acabamento, etiquetagem e embalagem"
+];
+
+let linhasEmProducao = [];
+let linhasConcluidas = [];
+let itensProntosSemana = [];
+let linhaPendenteDestinoId = null;
+const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 
 /* ==========================================================================
    PERSISTÊNCIA LOCAL (SALVA AUTOMATICAMENTE NO NAVEGADOR)
@@ -41,12 +66,15 @@ function salvarEstado() {
             .filter((texto) => texto !== "Nenhuma produção registrada nesta sessão.")
         : [];
 
+    // [ADICIONADO 2A] Salva também as linhas da aba "Em Produção"
     const estado = {
         materiasPrimas,
         receitasProducao,
+        linhasEmProducao,
+        linhasConcluidas,
+        itensProntosSemana,
         historicoItens
     };
-
     localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado));
 }
 
@@ -61,10 +89,21 @@ function carregarEstado() {
             materiasPrimas = estado.materiasPrimas;
         }
 
+        if (Array.isArray(estado.linhasConcluidas)) {
+            linhasConcluidas = estado.linhasConcluidas;
+        }
+        if (Array.isArray(estado.itensProntosSemana)) {
+            itensProntosSemana = estado.itensProntosSemana;
+        }
+
         if (estado.receitasProducao && typeof estado.receitasProducao === "object") {
-            // Limpa as receitas padrão e carrega as salvas
             Object.keys(receitasProducao).forEach((chave) => delete receitasProducao[chave]);
             Object.assign(receitasProducao, estado.receitasProducao);
+        }
+
+        // [ADICIONADO 2B] Restaura as linhas da aba "Em Produção"
+        if (Array.isArray(estado.linhasEmProducao)) {
+            linhasEmProducao = estado.linhasEmProducao;
         }
 
         if (Array.isArray(estado.historicoItens) && estado.historicoItens.length > 0 && historicoProducao) {
@@ -85,13 +124,24 @@ function carregarEstado() {
    FUNCIONALIDADE 1: MENU RESPONSIVO INTERATIVO (MOBILE)
    ========================================================================== */
 const menuToggle = document.getElementById("menu-toggle");
-const menuNavegacao = document.getElementById("menu-navegacao");
+const sidebarLateral = document.getElementById("sidebar-lateral");
+const linksSidebar = document.querySelectorAll(".sidebar-link");
 
-if (menuToggle && menuNavegacao) {
+if (menuToggle && sidebarLateral) {
     menuToggle.addEventListener("click", () => {
-        menuNavegacao.classList.toggle("aberto");
+        sidebarLateral.classList.toggle("menu-aberto");
     });
 }
+
+linksSidebar.forEach((link) => {
+    link.addEventListener("click", () => {
+        linksSidebar.forEach((item) => item.classList.remove("ativo"));
+        link.classList.add("ativo");
+        if (sidebarLateral) {
+            sidebarLateral.classList.remove("menu-aberto");
+        }
+    });
+});
 
 /* ==========================================================================
    FUNCIONALIDADE 2: TABELA DE MATÉRIAS-PRIMAS E FILTROS
@@ -248,13 +298,22 @@ if (formProducao) {
             insumo.quantidade -= qtdPorUnidade * qtdProduzida;
         }
 
-        salvarEstado();
-
-        // Atualizar telas e histórico
-        renderizarTabelaInsumos();
-        atualizarSelectEntradaMP();
-        repopularSeletoresReceita();
-        produtoSelect.dispatchEvent(new Event("change"));
+        // [ADICIONADO 3] Cria uma nova linha de produção na aba "Em Produção"
+        const novaLinhaProducao = {
+            id: `linha_${Date.now()}`,
+            numeroLinha: linhasEmProducao.length + 1,
+            produtoNome: receita.nome,
+            quantidade: qtdProduzida,
+            responsavel,
+            status: "Em Produção",
+            indiceProcessoAtual: 0,
+            dataHora: new Date().toLocaleString("pt-BR"),
+            processos:
+                Array.isArray(receita.processos) && receita.processos.length > 0
+                    ? receita.processos
+                    : [...processosSetorDisponiveis]
+        };
+        linhasEmProducao.unshift(novaLinhaProducao);
 
         if (primeiroRegistro && historicoProducao) {
             historicoProducao.innerHTML = "";
@@ -267,8 +326,17 @@ if (formProducao) {
             historicoProducao.prepend(itemHistorico);
         }
 
+        salvarEstado();
+
+        // Atualizar telas, linhas em produção e histórico
+        renderizarTabelaInsumos();
+        atualizarSelectEntradaMP();
+        repopularSeletoresReceita();
+        renderizarLinhasEmProducao();
+        produtoSelect.dispatchEvent(new Event("change"));
+
         exibirMensagem(
-            `Produção de ${qtdProduzida}x ${receita.nome} registrada! Matérias-primas descontadas com sucesso.`,
+            `Produção de ${qtdProduzida}x ${receita.nome} registrada! Nova linha criada em "Em Produção".`,
             "sucesso"
         );
 
@@ -280,12 +348,33 @@ if (formProducao) {
 }
 
 /* ==========================================================================
-   CRIADOR DE RECEITA COM SELETORES EM CASCATA
+   CRIADOR DE RECEITA: ETAPA 1 (MATERIAIS) -> ETAPA 2 (PROCESSOS) -> POP-UP
    ========================================================================== */
 const containerSeletores = document.getElementById("container-seletores-receita");
+const etapaMateriais = document.getElementById("etapa-materiais-receita");
+const etapaProcessos = document.getElementById("etapa-processos-receita");
+const containerProcessos = document.getElementById("container-inputs-processos");
+const btnAvancarProcessos = document.getElementById("btn-avancar-processos");
+const btnVoltarMateriais = document.getElementById("btn-voltar-materiais");
 const btnFinalizarReceita = document.getElementById("btn-finalizar-receita");
 const inputNomeReceita = document.getElementById("nome-nova-receita");
 const mensagemReceita = document.getElementById("mensagem-receita");
+
+// Elementos do Pop-up (Modal) de confirmação
+const modalConfirmarReceita = document.getElementById("modal-confirmar-receita");
+const resumoNomeReceita = document.getElementById("resumo-nome-receita");
+const resumoMateriaisReceita = document.getElementById("resumo-materiais-receita");
+const resumoProcessosReceita = document.getElementById("resumo-processos-receita");
+const btnCancelarModalReceita = document.getElementById("btn-cancelar-modal-receita");
+const btnConfirmarSalvarReceita = document.getElementById("btn-confirmar-salvar-receita");
+
+let receitaPendenteConfirmacao = null;
+
+function exibirMensagemReceita(texto, tipo) {
+    if (!mensagemReceita) return;
+    mensagemReceita.textContent = texto;
+    mensagemReceita.className = `mensagem-alerta ${tipo}`;
+}
 
 function preencherSelectInsumos(selectElement, valorSelecionado = "") {
     selectElement.innerHTML = "";
@@ -331,7 +420,6 @@ function criarLinhaSeletorInsumo(indice) {
     inputQtd.placeholder = "Qtd / un.";
     inputQtd.value = "1";
 
-    // Ao alterar/selecionar um insumo, cria a próxima caixa caso ainda não exista
     select.addEventListener("change", () => {
         const proximaLinha = containerSeletores.querySelector(
             `.linha-insumo-receita[data-indice="${indice + 1}"]`
@@ -346,34 +434,129 @@ function criarLinhaSeletorInsumo(indice) {
     containerSeletores.appendChild(linha);
 }
 
-if (btnFinalizarReceita) {
-    btnFinalizarReceita.addEventListener("click", () => {
-        const nomeReceita = inputNomeReceita ? inputNomeReceita.value.trim() : "";
+function obterConsumoSelecionado() {
+    const consumo = {};
+    if (!containerSeletores) return consumo;
 
-        if (!nomeReceita) {
-            if (mensagemReceita) {
-                mensagemReceita.textContent = "Digite o nome da receita em 'Inserir receita'.";
-                mensagemReceita.className = "mensagem-alerta erro";
+    const linhas = containerSeletores.querySelectorAll(".linha-insumo-receita");
+    linhas.forEach((linha) => {
+        const insumoId = linha.querySelector("select")?.value;
+        const qtd = parseInt(linha.querySelector("input")?.value, 10);
+        if (insumoId && !isNaN(qtd) && qtd > 0) {
+            consumo[insumoId] = (consumo[insumoId] || 0) + qtd;
+        }
+    });
+    return consumo;
+}
+
+function criarInputProcesso(indice) {
+    if (!containerProcessos) return;
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "input-processo-receita";
+    input.dataset.indice = indice;
+    input.placeholder = `Processo ${indice + 1} (Ex.: Soldagem, Teste em bancada...)`;
+
+    input.addEventListener("input", () => {
+        const jaExisteProximo = containerProcessos.querySelector(
+            `.input-processo-receita[data-indice="${indice + 1}"]`
+        );
+
+        // Sempre que digitar algo na caixa atual, abre outra logo abaixo
+        if (input.value.trim() !== "" && !jaExisteProximo) {
+            criarInputProcesso(indice + 1);
+        }
+
+        // Se apagar tudo de uma caixa vazia extra no final, remove para não deixar sobra
+        const todosInputs = Array.from(containerProcessos.querySelectorAll(".input-processo-receita"));
+        if (input.value.trim() === "" && todosInputs.length > 1) {
+            const ultimo = todosInputs[todosInputs.length - 1];
+            const penultimo = todosInputs[todosInputs.length - 2];
+            if (ultimo !== input && ultimo.value.trim() === "" && penultimo.value.trim() === "") {
+                ultimo.remove();
             }
+        }
+    });
+
+    containerProcessos.appendChild(input);
+}
+
+function obterProcessosDigitados() {
+    if (!containerProcessos) return [];
+    return Array.from(containerProcessos.querySelectorAll(".input-processo-receita"))
+        .map((inp) => inp.value.trim())
+        .filter((texto) => texto.length > 0);
+}
+
+function resetarFluxoNovaReceita() {
+    if (inputNomeReceita) inputNomeReceita.value = "";
+    if (containerSeletores) {
+        containerSeletores.innerHTML = "";
+        criarLinhaSeletorInsumo(0);
+    }
+    if (containerProcessos) {
+        containerProcessos.innerHTML = "";
+        criarInputProcesso(0);
+    }
+    if (etapaProcessos) etapaProcessos.classList.add("oculto");
+    if (etapaMateriais) etapaMateriais.classList.remove("oculto");
+}
+
+// Avança da Etapa 1 (Materiais) para a Etapa 2 (Processos)
+if (btnAvancarProcessos) {
+    btnAvancarProcessos.addEventListener("click", () => {
+        const nomeReceita = inputNomeReceita ? inputNomeReceita.value.trim() : "";
+        if (!nomeReceita) {
+            exibirMensagemReceita("Digite o nome da receita antes de definir os processos.", "erro");
             return;
         }
 
-        const linhas = containerSeletores ? containerSeletores.querySelectorAll(".linha-insumo-receita") : [];
-        const consumo = {};
+        const consumo = obterConsumoSelecionado();
+        if (Object.keys(consumo).length === 0) {
+            exibirMensagemReceita("Selecione ao menos um material e uma quantidade válida.", "erro");
+            return;
+        }
 
-        linhas.forEach((linha) => {
-            const insumoId = linha.querySelector("select").value;
-            const qtd = parseInt(linha.querySelector("input").value, 10);
-            if (insumoId && !isNaN(qtd) && qtd > 0) {
-                consumo[insumoId] = (consumo[insumoId] || 0) + qtd;
-            }
-        });
+        if (mensagemReceita) mensagemReceita.className = "mensagem-alerta oculto";
+        if (etapaMateriais) etapaMateriais.classList.add("oculto");
+        if (etapaProcessos) etapaProcessos.classList.remove("oculto");
+
+        if (containerProcessos && containerProcessos.children.length === 0) {
+            criarInputProcesso(0);
+        }
+        const primeiroInput = containerProcessos?.querySelector(".input-processo-receita");
+        if (primeiroInput) primeiroInput.focus();
+    });
+}
+
+// Volta da Etapa 2 (Processos) para a Etapa 1 (Materiais)
+if (btnVoltarMateriais) {
+    btnVoltarMateriais.addEventListener("click", () => {
+        if (etapaProcessos) etapaProcessos.classList.add("oculto");
+        if (etapaMateriais) etapaMateriais.classList.remove("oculto");
+    });
+}
+
+// Abre a janela pop-up com tudo que foi inserido na receita
+if (btnFinalizarReceita) {
+    btnFinalizarReceita.addEventListener("click", () => {
+        const nomeReceita = inputNomeReceita ? inputNomeReceita.value.trim() : "";
+        const consumo = obterConsumoSelecionado();
+        const processos = obterProcessosDigitados();
+
+        if (!nomeReceita) {
+            exibirMensagemReceita("Digite o nome da receita.", "erro");
+            return;
+        }
 
         if (Object.keys(consumo).length === 0) {
-            if (mensagemReceita) {
-                mensagemReceita.textContent = "Selecione ao menos um insumo e uma quantidade válida.";
-                mensagemReceita.className = "mensagem-alerta erro";
-            }
+            exibirMensagemReceita("Selecione ao menos um material e quantidade.", "erro");
+            return;
+        }
+
+        if (processos.length === 0) {
+            exibirMensagemReceita("Digite ao menos um processo na caixa de texto.", "erro");
             return;
         }
 
@@ -383,29 +566,209 @@ if (btnFinalizarReceita) {
             .replace(/[\u0300-\u036f]/g, "")
             .replace(/[^a-z0-9]+/g, "_");
 
-        receitasProducao[chaveId] = {
+        receitaPendenteConfirmacao = {
+            chaveId,
             nome: nomeReceita,
-            consumo
+            consumo,
+            processos
+        };
+
+        // Preenche os dados no pop-up
+        if (resumoNomeReceita) resumoNomeReceita.textContent = nomeReceita;
+
+        if (resumoMateriaisReceita) {
+            resumoMateriaisReceita.innerHTML = "";
+            Object.entries(consumo).forEach(([idInsumo, qtd]) => {
+                const mp = materiasPrimas.find((m) => m.id === idInsumo);
+                const li = document.createElement("li");
+                li.textContent = `${qtd}x ${mp ? `${mp.codigo} - ${mp.nome}` : idInsumo}`;
+                resumoMateriaisReceita.appendChild(li);
+            });
+        }
+
+        if (resumoProcessosReceita) {
+            resumoProcessosReceita.innerHTML = "";
+            processos.forEach((proc) => {
+                const li = document.createElement("li");
+                li.textContent = proc;
+                resumoProcessosReceita.appendChild(li);
+            });
+        }
+
+        if (modalConfirmarReceita) {
+            modalConfirmarReceita.classList.remove("oculto");
+        }
+    });
+}
+
+// Fecha o pop-up sem salvar para o colaborador editar
+if (btnCancelarModalReceita) {
+    btnCancelarModalReceita.addEventListener("click", () => {
+        receitaPendenteConfirmacao = null;
+        if (modalConfirmarReceita) modalConfirmarReceita.classList.add("oculto");
+    });
+}
+
+// Salva definitivamente a receita após confirmação no pop-up
+if (btnConfirmarSalvarReceita) {
+    btnConfirmarSalvarReceita.addEventListener("click", () => {
+        if (!receitaPendenteConfirmacao) return;
+
+        const { chaveId, nome, consumo, processos } = receitaPendenteConfirmacao;
+
+        receitasProducao[chaveId] = {
+            nome,
+            consumo,
+            processos
         };
 
         salvarEstado();
-
         atualizarSelectProdutosProducao();
+
         if (produtoSelect) {
             produtoSelect.value = chaveId;
             produtoSelect.dispatchEvent(new Event("change"));
         }
 
-        if (mensagemReceita) {
-            mensagemReceita.textContent = `Receita "${nomeReceita}" salva e liberada na linha de produção!`;
-            mensagemReceita.className = "mensagem-alerta sucesso";
-        }
+        if (modalConfirmarReceita) modalConfirmarReceita.classList.add("oculto");
+        receitaPendenteConfirmacao = null;
 
-        if (inputNomeReceita) inputNomeReceita.value = "";
-        if (containerSeletores) {
-            containerSeletores.innerHTML = "";
-            criarLinhaSeletorInsumo(0);
-        }
+        exibirMensagemReceita(
+            `Receita "${nome}" confirmada e salva com ${processos.length} processo(s)!`,
+            "sucesso"
+        );
+
+        resetarFluxoNovaReceita();
+    });
+}
+/* ==========================================================================
+   [ADICIONADO 6] RENDERIZAÇÃO DA ABA "EM PRODUÇÃO"
+   ========================================================================== */
+const listaLinhasProducao = document.getElementById("lista-linhas-producao");
+
+function renderizarLinhasEmProducao() {
+    if (!listaLinhasProducao) return;
+
+    if (!Array.isArray(linhasEmProducao) || linhasEmProducao.length === 0) {
+        listaLinhasProducao.innerHTML = `<p class="texto-vazio">Nenhuma linha de produção ativa no momento.</p>`;
+        return;
+    }
+
+    listaLinhasProducao.innerHTML = "";
+
+    linhasEmProducao.forEach((linhaItem) => {
+        const processos =
+            Array.isArray(linhaItem.processos) && linhaItem.processos.length > 0
+                ? linhaItem.processos
+                : [...processosSetorDisponiveis];
+
+        let indiceAtual =
+            typeof linhaItem.indiceProcessoAtual === "number" ? linhaItem.indiceProcessoAtual : 0;
+        if (indiceAtual < 0) indiceAtual = 0;
+        if (indiceAtual > processos.length) indiceAtual = processos.length;
+
+        const concluida = linhaItem.status === "Concluída" || indiceAtual >= processos.length;
+        const nomeEtapaAtual = concluida
+            ? "Todos os processos concluídos"
+            : `${indiceAtual + 1}/${processos.length} — ${processos[indiceAtual]}`;
+
+        const card = document.createElement("article");
+        card.className = `card-linha-producao ${concluida ? "concluida" : ""}`;
+
+        const processosHtml = `<ol class="card-linha-processos">${processos
+            .map((proc, idx) => {
+                let classeItem = "";
+                if (idx < indiceAtual) classeItem = "processo-concluido";
+                else if (idx === indiceAtual && !concluida) classeItem = "processo-ativo";
+                return `<li class="${classeItem}">${proc}</li>`;
+            })
+            .join("")}</ol>`;
+
+        const textoBotaoAvancar =
+            indiceAtual >= processos.length - 1 ? "Concluir Produção" : "Avançar Processo →";
+
+        card.innerHTML = `
+            <div class="card-linha-topo">
+                <strong>Linha #${linhaItem.numeroLinha} — ${linhaItem.produtoNome}</strong>
+                <span class="${concluida ? "badge-linha-concluida" : "badge-linha-ativa"}">${
+                    concluida ? "Concluída" : "Em Produção"
+                }</span>
+            </div>
+            <p><strong>Quantidade:</strong> ${linhaItem.quantidade} un. | <strong>Responsável:</strong> ${linhaItem.responsavel}</p>
+            <p><small>Início: ${linhaItem.dataHora}</small></p>
+            <div class="card-linha-etapa-atual">
+                <strong>Processo atual:</strong> ${nomeEtapaAtual}
+            </div>
+            ${processosHtml}
+            <div class="card-linha-acoes">
+                <button type="button" class="btn btn-voltar-etapa" data-id-linha="${linhaItem.id}" ${
+                    indiceAtual === 0 ? "disabled" : ""
+                }>
+                    ← Voltar Processo
+                </button>
+                <button type="button" class="btn btn-primario btn-avancar-etapa" data-id-linha="${linhaItem.id}" ${
+                    concluida ? "disabled" : ""
+                }>
+                    ${textoBotaoAvancar}
+                </button>
+            </div>
+        `;
+
+        listaLinhasProducao.appendChild(card);
+    });
+
+    // Botão AVANÇAR PROCESSO com confirmação obrigatória
+    listaLinhasProducao.querySelectorAll(".btn-avancar-etapa").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const idLinha = btn.getAttribute("data-id-linha");
+            const alvo = linhasEmProducao.find((l) => l.id === idLinha);
+            if (!alvo) return;
+
+            const processos =
+                Array.isArray(alvo.processos) && alvo.processos.length > 0
+                    ? alvo.processos
+                    : [...processosSetorDisponiveis];
+            const atual =
+                typeof alvo.indiceProcessoAtual === "number" ? alvo.indiceProcessoAtual : 0;
+
+            if (atual >= processos.length) return;
+
+            const ehUltimo = atual === processos.length - 1;
+            const mensagemConfirmacao = ehUltimo
+                ? `Confirmar a conclusão do último processo ("${processos[atual]}") e finalizar a Linha #${alvo.numeroLinha} (${alvo.produtoNome})?`
+                : `Confirmar a conclusão do processo "${processos[atual]}" e avançar para "${processos[atual + 1]}" na Linha #${alvo.numeroLinha} (${alvo.produtoNome})?`;
+
+            if (!window.confirm(mensagemConfirmacao)) return;
+
+            alvo.indiceProcessoAtual = atual + 1;
+            if (alvo.indiceProcessoAtual >= processos.length) {
+                alvo.status = "Concluída";
+            } else {
+                alvo.status = "Em Produção";
+            }
+
+            salvarEstado();
+            renderizarLinhasEmProducao();
+        });
+    });
+
+    // Botão VOLTAR PROCESSO
+    listaLinhasProducao.querySelectorAll(".btn-voltar-etapa").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const idLinha = btn.getAttribute("data-id-linha");
+            const alvo = linhasEmProducao.find((l) => l.id === idLinha);
+            if (!alvo) return;
+
+            const atual =
+                typeof alvo.indiceProcessoAtual === "number" ? alvo.indiceProcessoAtual : 0;
+            if (atual <= 0) return;
+
+            alvo.indiceProcessoAtual = atual - 1;
+            alvo.status = "Em Produção";
+
+            salvarEstado();
+            renderizarLinhasEmProducao();
+        });
     });
 }
 
@@ -413,6 +776,38 @@ if (btnFinalizarReceita) {
    EXPORTAR DADOS PARA ARQUIVO EXCEL (.XLS MULTI-ABAS) SEM BIBLIOTECAS
    ========================================================================== */
 const botoesExportarExcel = document.querySelectorAll(".btn-exportar-excel");
+
+function escaparXml(valor) {
+    return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+}
+
+function criarLinhaXml(colunas, ehCabecalho = false) {
+    const estiloAttr = ehCabecalho ? ' ss:StyleID="Cabecalho"' : "";
+    const celulas = colunas
+        .map((valor) => {
+            const ehNumero = typeof valor === "number" && !Number.isNaN(valor);
+            const tipo = ehNumero ? "Number" : "String";
+            return `<Cell${estiloAttr}><Data ss:Type="${tipo}">${escaparXml(valor)}</Data></Cell>`;
+        })
+        .join("");
+    return `<Row>${celulas}</Row>`;
+}
+
+function criarAbaXml(nomeAba, linhas) {
+    const nomeLimpo = nomeAba.slice(0, 31).replace(/[\\/?*[\]:]/g, "-");
+    return `
+        <Worksheet ss:Name="${escaparXml(nomeLimpo)}">
+            <Table>
+                ${linhas.join("\n                ")}
+            </Table>
+        </Worksheet>
+    `;
+}
 
 function exportarExcelEcoferro() {
     // ABA 1: Matérias-Primas
@@ -427,27 +822,29 @@ function exportarExcelEcoferro() {
         );
     });
 
-    // ABA 2: Pronto (Produtos/Receitas cadastradas e consumo por unidade)
+    // ABA 2: Pronto (Produtos/Receitas cadastradas, consumo e processos)
     const linhasPronto = [
-        criarLinhaXml(["Chave", "Produto / Receita", "Insumo (ID / Nome)", "Consumo por Unidade"], true)
+        criarLinhaXml(["Chave", "Produto / Receita", "Insumo (ID / Nome)", "Consumo por Unidade", "Processos do Setor"], true)
     ];
 
     Object.entries(receitasProducao).forEach(([chave, receita]) => {
         const entradas = Object.entries(receita.consumo || {});
+        const textoProcessos = Array.isArray(receita.processos) ? receita.processos.join(" -> ") : "";
+
         if (entradas.length === 0) {
-            linhasPronto.push(criarLinhaXml([chave, receita.nome, "Sem insumos", 0]));
+            linhasPronto.push(criarLinhaXml([chave, receita.nome, "Sem insumos", 0, textoProcessos]));
         } else {
             entradas.forEach(([idInsumo, qtdPorUnidade]) => {
                 const mp = materiasPrimas.find((m) => m.id === idInsumo);
                 const nomeInsumo = mp ? `${mp.codigo} - ${mp.nome}` : idInsumo;
                 linhasPronto.push(
-                    criarLinhaXml([chave, receita.nome, nomeInsumo, qtdPorUnidade])
+                    criarLinhaXml([chave, receita.nome, nomeInsumo, qtdPorUnidade, textoProcessos])
                 );
             });
         }
     });
 
-    // ABA 3: Histórico de Produção
+    // ABA 3: Histórico e Linhas de Produção
     const registrosHistorico = historicoProducao
         ? Array.from(historicoProducao.querySelectorAll("li"))
             .map((li) => li.textContent.trim())
@@ -620,6 +1017,42 @@ if (formEntradaMP) {
 }
 
 /* ==========================================================================
+   NAVEGAÇÃO POR ABAS (SEM ROLAGEM ENTRE SETORES)
+   ========================================================================== */
+const botoesOuLinksAba = document.querySelectorAll("[data-aba]");
+const secoesAbas = document.querySelectorAll("[data-secao]");
+
+function abrirAba(nomeAba) {
+    if (!nomeAba) return;
+
+    secoesAbas.forEach((secao) => {
+        const ehAlvo = secao.getAttribute("data-secao") === nomeAba;
+        secao.classList.toggle("aba-ativa", ehAlvo);
+    });
+
+    linksSidebar.forEach((link) => {
+        const ehLinkAtivo = link.getAttribute("data-aba") === nomeAba;
+        link.classList.toggle("ativo", ehLinkAtivo);
+    });
+
+    if (sidebarLateral) {
+        sidebarLateral.classList.remove("menu-aberto");
+    }
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+botoesOuLinksAba.forEach((elemento) => {
+    elemento.addEventListener("click", (evento) => {
+        const destinoAba = elemento.getAttribute("data-aba");
+        if (destinoAba) {
+            evento.preventDefault();
+            abrirAba(destinoAba);
+        }
+    });
+});
+
+/* ==========================================================================
    INICIALIZAÇÃO DA PÁGINA
    ========================================================================== */
 carregarEstado();
@@ -627,3 +1060,6 @@ renderizarTabelaInsumos();
 atualizarSelectEntradaMP();
 atualizarSelectProdutosProducao();
 criarLinhaSeletorInsumo(0);
+criarInputProcesso(0);
+renderizarLinhasEmProducao();
+abrirAba("inicio");
