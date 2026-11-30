@@ -28,6 +28,7 @@
             <a href="#producao" class="sidebar-link" data-aba="producao">🏭 Produção e Receitas</a>
             <a href="#em-producao" class="sidebar-link" data-aba="em-producao">⚙️ Em Produção</a>
             <a href="#concluidos" class="sidebar-link" data-aba="concluidos">✅ Concluídos</a>
+            <a href="#estoque-produzidos" class="sidebar-link" data-aba="estoque-produzidos">📋 Estoque e Itens Produzidos</a>
         </nav>
 
         <div class="sidebar-rodape">
@@ -51,7 +52,7 @@
                     </p>
                     <div class="hero-botoes">
                         <a href="#producao" class="btn btn-primario" data-aba="producao">Registrar Produção</a>
-                        <a href="#sobre" class="btn btn-secundario" data-aba="sobre">Matérias-Primas</a>
+                        <a href="#estoque-mp" class="btn btn-secundario" data-aba="estoque-mp">Matérias-Primas</a>
                         <button type="button" class="btn btn-secundario-escuro btn-exportar-excel">
                             📊 Arquivo Excel
                         </button>
@@ -125,7 +126,7 @@
         </section>
 
         <!-- SEÇÃO 2: CONTROLE DE MATÉRIAS-PRIMAS -->
-        <section id="sobre" class="secao secao-cinza" data-secao="sobre">
+        <section id="estoque-mp" class="secao secao-cinza" data-secao="estoque-mp">
             <div class="container">
                 <h2 class="titulo-secao">Estoque de Matérias-Primas</h2>
                 <p class="subtitulo-secao">Monitore os insumos disponíveis e os alertas de reposição.</p>
@@ -171,21 +172,17 @@
                             <label for="produto-select">Produto Fabricado:</label>
                             <select id="produto-select" required>
                                 <option value="">-- Selecione um equipamento --</option>
-                                <option value="controlador">Luz de Placa</option>
-                                <option value="fonte">Lanterna</option>
-                                <option value="pp_m10">PP M10</option>
-                                <option value="pp_m8">PP M8</option>
                             </select>
                         </div>
 
                         <div class="campo-form">
                             <label for="quantidade-produzida">Quantidade Produzida (unidades):</label>
-                            <input type="number" id="quantidade-produzida" min="1" max="500" placeholder="Ex: 500" required>
+                            <input type="number" id="quantidade-produzida" min="1" placeholder="Ex: 500" required>
                         </div>
 
                         <div class="campo-form">
                             <label for="responsavel">Operador:</label>
-                            <input type="text" id="responsavel" placeholder="Ex: Fulano de Ciclano" required>
+                            <input type="text" id="responsavel" minlength="2" placeholder="Ex: Fulano de Ciclano" required>
                         </div>
 
                         <button type="submit" class="btn btn-primario btn-largura-total">
@@ -255,38 +252,6 @@
 
                     <div id="mensagem-receita" class="mensagem-alerta oculto"></div>
                 </div>
-
-                <!-- JANELA POP-UP (MODAL) DE CONFIRMAÇÃO DA RECEITA -->
-                <div id="modal-confirmar-receita" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-receita">
-                    <div class="modal-caixa">
-                        <h3 id="titulo-modal-receita">Confirmar Nova Receita</h3>
-                        <p class="modal-subtitulo">Confira todos os dados inseridos antes de salvar:</p>
-
-                        <div class="modal-bloco">
-                            <strong>Produto / Receita:</strong>
-                            <p id="resumo-nome-receita"></p>
-                        </div>
-
-                        <div class="modal-bloco">
-                            <strong>Materiais e Quantidades (por unidade):</strong>
-                            <ul id="resumo-materiais-receita" class="lista-resumo-modal"></ul>
-                        </div>
-
-                        <div class="modal-bloco">
-                            <strong>Processos do Setor:</strong>
-                            <ol id="resumo-processos-receita" class="lista-resumo-modal"></ol>
-                        </div>
-
-                        <div class="modal-acoes">
-                            <button type="button" id="btn-cancelar-modal-receita" class="btn btn-borda-escura">
-                                Voltar e Editar
-                            </button>
-                            <button type="button" id="btn-confirmar-salvar-receita" class="btn btn-primario">
-                                ✓ Confirmar e Salvar
-                            </button>
-                        </div>
-                    </div>
-                </div>
             </div>
         </section>
 
@@ -302,25 +267,55 @@
             </div>
         </section>
 
-        <!-- ABA: CONCLUÍDOS E ITENS PRONTOS (ÚLTIMOS 7 DIAS) -->
+        <!-- ABA: CONCLUÍDOS POR DESTINO (ESTOQUE / VENDAS / ATACADO / FULL) -->
         <section id="concluidos" class="secao" data-secao="concluidos">
             <div class="container">
-                <h2 class="titulo-secao">Produções Concluídas</h2>
-                <p class="subtitulo-secao">Processos encerrados e itens prontos entregues nos últimos 7 dias.</p>
+                <h2 class="titulo-secao">Concluídos por Destino</h2>
+                <p class="subtitulo-secao">Selecione o setor de destino para ver os itens prontos (últimos 7 dias) e os processos concluídos.</p>
 
-                <!-- Bloco de Itens Prontos (visível por 1 semana após a entrega) -->
-                <div class="card-caixa bloco-prontos-semana">
-                    <h3>📦 Prontos — Entregues na Última Semana (7 dias)</h3>
-                    <p class="dica-etapa">Exibe data, horário da entrega e destino atual. Itens com mais de 7 dias saem automaticamente desta lista de prontos.</p>
-                    <div id="lista-itens-prontos" class="lista-itens-prontos">
-                        <p class="texto-vazio">Nenhum item entregue nos últimos 7 dias.</p>
-                    </div>
+                <!-- Sub-abas dentro de Concluídos -->
+                <div class="sub-abas-concluidos" id="sub-abas-concluidos">
+                    <button type="button" class="btn-sub-aba ativa" data-sub-aba="Estoque">🏭 Estoque</button>
+                    <button type="button" class="btn-sub-aba" data-sub-aba="Vendas">🛒 Vendas</button>
+                    <button type="button" class="btn-sub-aba" data-sub-aba="Atacado">📦 Atacado</button>
+                    <button type="button" class="btn-sub-aba" data-sub-aba="Full">⚡ Full</button>
                 </div>
 
-                <!-- Lista de Linhas Concluídas -->
-                <h3 class="titulo-bloco-concluidos">Histórico de Linhas Concluídas</h3>
-                <div id="lista-linhas-concluidas" class="lista-linhas-producao">
-                    <p class="texto-vazio">Nenhuma linha de produção concluída até o momento.</p>
+                <!-- Painel dinâmico da sub-aba ativa -->
+                <div id="painel-sub-aba-concluidos" class="painel-sub-aba"></div>
+            </div>
+        </section>
+
+        <!-- ABA: ESTOQUE E ITENS PRODUZIDOS (VISÃO AMPLIADA DO DESTINO "ESTOQUE") -->
+        <section id="estoque-produzidos" class="secao" data-secao="estoque-produzidos">
+            <div class="container">
+                <h2 class="titulo-secao">Estoque e Itens Produzidos</h2>
+                <p class="subtitulo-secao">Produtos iguais consolidados em um único item em <strong>Estoque</strong>, com histórico expansível de entregas.</p>
+
+                <div id="resumo-estoque-produzidos" class="resumo-estoque-produzidos"></div>
+
+                <!-- 1º BLOCO AGORA: ITENS CONSOLIDADOS -->
+                <h3 class="titulo-bloco-concluidos">Itens Consolidados em Estoque</h3>
+                <div class="tabela-responsiva bloco-tabela-consolidada">
+                    <table class="tabela-estoque">
+                        <thead>
+                            <tr>
+                                <th>Produto / Item Produzido</th>
+                                <th>Quantidade Total</th>
+                                <th>Entregas (Lotes)</th>
+                                <th>Última Entrega</th>
+                                <th>Detalhamento</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-estoque-produzidos-corpo"></tbody>
+                    </table>
+                </div>
+
+                <!-- 2º BLOCO AGORA: PRONTOS DA ÚLTIMA SEMANA -->
+                <div class="card-caixa bloco-prontos-semana">
+                    <h3>📦 Prontos em Estoque (Últimos 7 dias)</h3>
+                    <p class="dica-etapa">Itens enviados para Estoque na última semana, com data, horário de entrega e responsável.</p>
+                    <div id="lista-prontos-estoque-ampliada" class="lista-itens-prontos"></div>
                 </div>
             </div>
         </section>
@@ -343,6 +338,64 @@
         </footer>
 
     </div>
+
+    <!-- JANELA POP-UP (MODAL) DE CONFIRMAÇÃO DA RECEITA -->
+    <div id="modal-confirmar-receita" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-receita">
+        <div class="modal-caixa">
+            <h3 id="titulo-modal-receita">Confirmar Nova Receita</h3>
+            <p class="modal-subtitulo">Confira todos os dados inseridos antes de salvar:</p>
+
+            <div class="modal-bloco">
+                <strong>Produto / Receita:</strong>
+                <p id="resumo-nome-receita"></p>
+            </div>
+
+            <div class="modal-bloco">
+                <strong>Materiais e Quantidades (por unidade):</strong>
+                <ul id="resumo-materiais-receita" class="lista-resumo-modal"></ul>
+            </div>
+
+            <div class="modal-bloco">
+                <strong>Processos do Setor:</strong>
+                <ol id="resumo-processos-receita" class="lista-resumo-modal"></ol>
+            </div>
+
+            <div class="modal-acoes">
+                <button type="button" id="btn-cancelar-modal-receita" class="btn btn-borda-escura">
+                    Voltar e Editar
+                </button>
+                <button type="button" id="btn-confirmar-salvar-receita" class="btn btn-primario">
+                    ✓ Confirmar e Salvar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JANELA POP-UP (MODAL) DE ESCOLHA DE DESTINO AO FINALIZAR PRODUÇÃO -->
+    <div id="modal-destino-conclusao" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-destino">
+        <div class="modal-caixa">
+            <h3 id="titulo-modal-destino">Destino do Item Produzido</h3>
+            <p id="descricao-modal-destino" class="modal-subtitulo">
+                Processo finalizado! Escolha para onde o item produzido vai:
+            </p>
+
+            <div class="grid-opcoes-destino" id="opcoes-destino-conclusao">
+                <button type="button" class="btn-opcao-destino" data-destino="Estoque">🏭 Estoque</button>
+                <button type="button" class="btn-opcao-destino" data-destino="Vendas">🛒 Vendas</button>
+                <button type="button" class="btn-opcao-destino" data-destino="Atacado">📦 Atacado</button>
+                <button type="button" class="btn-opcao-destino" data-destino="Full">⚡ Full</button>
+            </div>
+
+            <div class="modal-acoes">
+                <button type="button" id="btn-cancelar-destino" class="btn btn-borda-escura">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICAÇÃO GLOBAL (TOAST) -->
+    <div id="toast-sistema" class="toast-sistema oculto" role="status" aria-live="polite"></div>
 
     <!-- Importação do arquivo JavaScript -->
     <script src="script.js"></script>

@@ -58,6 +58,7 @@ body {
     justify-content: space-between;
     padding: 1.25rem 1rem;
     z-index: 1000;
+    overflow-y: auto;
     box-shadow: 2px 0 12px rgba(15, 23, 42, 0.25);
 }
 
@@ -139,6 +140,8 @@ body {
 .conteudo-com-sidebar {
     margin-left: var(--largura-sidebar);
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
 /* Esconde seções inativas e mostra apenas a aba ativa */
@@ -205,6 +208,7 @@ body {
 .btn-secundario-escuro {
     background-color: var(--cor-primaria);
     color: #ffffff;
+    border: 1px solid #475569;
 }
 
 .btn-secundario-escuro:hover {
@@ -508,10 +512,6 @@ body {
     margin-top: 2rem;
 }
 
-.card-nova-receita .btn + .btn {
-    margin-top: 0.7rem;
-}
-
 .seletores-receita {
     display: flex;
     flex-direction: column;
@@ -535,43 +535,8 @@ body {
 }
 
 /* ==========================================================================
-   RECEITA DUPLA (INSUMOS + PROCESSOS DO SETOR) E ABA "EM PRODUÇÃO"
+   ABA "EM PRODUÇÃO"
    ========================================================================== */
-.grade-receita-dupla {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
-.coluna-receita {
-    background: rgba(15, 23, 42, 0.03);
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 0.85rem;
-}
-
-.coluna-receita > label {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 0.6rem;
-}
-
-.linha-processo-receita {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 0.55rem;
-    align-items: center;
-}
-
-.linha-processo-receita select {
-    flex: 1;
-    padding: 0.65rem;
-    border: 1px solid var(--cor-borda);
-    border-radius: 6px;
-    font-size: 0.95rem;
-}
-
 .lista-linhas-producao {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -589,7 +554,7 @@ body {
 
 .card-linha-producao.concluida {
     border-left-color: #64748b;
-    opacity: 0.85;
+    opacity: 0.9;
 }
 
 .card-linha-topo {
@@ -623,92 +588,57 @@ body {
     font-size: 0.9rem;
 }
 
-/* =========================================
-   RODAPÉ
-   ========================================= */
-.rodape {
-    background-color: var(--cor-primaria);
-    color: #cbd5e1;
-    padding-top: 2.5rem;
+.card-linha-etapa-atual {
+    background-color: var(--cor-fundo-alt);
+    border: 1px solid var(--cor-borda);
+    border-radius: 8px;
+    padding: 0.65rem 0.8rem;
+    margin: 0.65rem 0;
+    font-size: 0.92rem;
 }
 
-.rodape-conteudo {
+.card-linha-processos li.processo-concluido {
+    text-decoration: line-through;
+    color: #64748b;
+}
+
+.card-linha-processos li.processo-ativo {
+    font-weight: 700;
+    color: var(--cor-primaria);
+}
+
+.card-linha-acoes {
     display: flex;
-    justify-content: space-between;
+    gap: 0.5rem;
     flex-wrap: wrap;
-    gap: 1.5rem;
-    padding-bottom: 2rem;
+    margin-top: 0.75rem;
 }
 
-.rodape h3 {
-    color: #ffffff;
-    margin-bottom: 0.4rem;
+.btn-voltar-etapa {
+    background-color: transparent;
+    color: var(--cor-primaria);
+    border: 1.5px solid var(--cor-primaria);
+    padding: 0.5rem 0.9rem;
+    font-size: 0.88rem;
 }
 
-.rodape-inferior {
-    background-color: #090e1a;
-    text-align: center;
-    padding: 1rem;
-    font-size: 0.85rem;
+.btn-voltar-etapa:hover:not(:disabled) {
+    background-color: var(--cor-fundo-alt);
 }
 
-/* =========================================
-   RESPONSIVIDADE (CELULARES E TABLETS)
-   ========================================= */
-@media (max-width: 850px) {
-    :root {
-        --largura-sidebar: 0px;
-    }
-
-    .sidebar-lateral {
-        width: 100%;
-        height: auto;
-        position: sticky;
-        top: 0;
-        padding: 0.75rem 1rem;
-    }
-
-    .sidebar-topo {
-        padding-bottom: 0;
-        border-bottom: none;
-    }
-
-    .sidebar-toggle {
-        display: inline-block;
-    }
-
-    .sidebar-nav,
-    .sidebar-rodape {
-        display: none;
-    }
-
-    .sidebar-lateral.menu-aberto .sidebar-nav,
-    .sidebar-lateral.menu-aberto .sidebar-rodape {
-        display: flex;
-        margin-top: 0.75rem;
-    }
-
-    .conteudo-com-sidebar {
-        margin-left: 0;
-    }
-
-    .hero-conteudo,
-    .grid-duas-caixas,
-    .linha-entrada-mp,
-    .grid-producao,
-    .grade-receita-dupla {
-        grid-template-columns: 1fr;
-    }
+.btn-avancar-etapa {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.88rem;
 }
 
-@media (max-width: 600px) {
-    .linha-insumo-receita {
-        grid-template-columns: 1fr;
-    }
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
 }
 
 /* ==========================================================================
-   ETAPAS DE RECEITA E POP-UP DE CONFIRMAÇÃO
+   ETAPAS DE RECEITA E POP-UPS (MODAIS)
    ========================================================================== */
 .oculto {
     display: none !important;
@@ -820,59 +750,7 @@ body {
 }
 
 /* ==========================================================================
-   CONTROLE DE ETAPAS (AVANÇAR / VOLTAR COM CONFIRMAÇÃO) NA ABA "EM PRODUÇÃO"
-   ========================================================================== */
-.card-linha-etapa-atual {
-    background-color: var(--cor-fundo-alt);
-    border: 1px solid var(--cor-borda);
-    border-radius: 8px;
-    padding: 0.65rem 0.8rem;
-    margin: 0.65rem 0;
-    font-size: 0.92rem;
-}
-
-.card-linha-processos li.processo-concluido {
-    text-decoration: line-through;
-    color: #64748b;
-}
-
-.card-linha-processos li.processo-ativo {
-    font-weight: 700;
-    color: var(--cor-primaria);
-}
-
-.card-linha-acoes {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-top: 0.75rem;
-}
-
-.btn-voltar-etapa {
-    background-color: transparent;
-    color: var(--cor-primaria);
-    border: 1.5px solid var(--cor-primaria);
-    padding: 0.5rem 0.9rem;
-    font-size: 0.88rem;
-}
-
-.btn-voltar-etapa:hover:not(:disabled) {
-    background-color: var(--cor-fundo-alt);
-}
-
-.btn-avancar-etapa {
-    padding: 0.5rem 0.9rem;
-    font-size: 0.88rem;
-}
-
-.btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    transform: none;
-}
-
-/* ==========================================================================
-   POP-UP DE DESTINO (VENDAS / FULL / ATACADO / ESTOQUE), PRONTOS (7 DIAS) E CONCLUÍDOS
+   POP-UP DE DESTINO E SUB-ABAS DE CONCLUÍDOS (ESTOQUE / VENDAS / ATACADO / FULL)
    ========================================================================== */
 .grid-opcoes-destino {
     display: grid;
@@ -900,20 +778,57 @@ body {
     transform: translateY(-2px);
 }
 
-.bloco-prontos-semana {
-    margin-bottom: 2rem;
+.sub-abas-concluidos {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
 }
 
-.titulo-bloco-concluidos {
+.btn-sub-aba {
+    padding: 0.6rem 1.1rem;
+    border-radius: 8px;
+    border: 1.5px solid var(--cor-primaria);
+    background-color: #ffffff;
     color: var(--cor-primaria);
-    margin-bottom: 1rem;
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-sub-aba:hover,
+.btn-sub-aba.ativa {
+    background-color: var(--cor-primaria);
+    color: #ffffff;
+}
+
+.painel-sub-aba {
+    background-color: #ffffff;
+    border: 1px solid var(--cor-borda);
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: var(--sombra);
+}
+
+.sub-secao-destino {
+    margin-bottom: 1.75rem;
+}
+
+.sub-secao-destino:last-child {
+    margin-bottom: 0;
+}
+
+.sub-secao-destino h3 {
+    color: var(--cor-primaria);
+    margin-bottom: 0.35rem;
 }
 
 .lista-itens-prontos {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 0.9rem;
-    margin-top: 0.75rem;
+    margin-top: 0.85rem;
 }
 
 .card-item-pronto {
@@ -921,7 +836,7 @@ body {
     border: 1px solid var(--cor-borda);
     border-left: 4px solid var(--cor-secundaria);
     border-radius: 8px;
-    padding: 0.85rem 1rem;
+    padding: 0.9rem 1rem;
     font-size: 0.9rem;
 }
 
@@ -936,8 +851,202 @@ body {
     margin-left: 0.35rem;
 }
 
-@media (max-width: 520px) {
+/* =========================================
+   NOTIFICAÇÃO GLOBAL (TOAST)
+   ========================================= */
+.toast-sistema {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 3000;
+    max-width: 380px;
+    padding: 0.9rem 1.15rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.25);
+    background-color: var(--cor-primaria);
+    color: #ffffff;
+    border-left: 4px solid var(--cor-secundaria);
+}
+
+.toast-sistema.erro {
+    border-left-color: var(--cor-alerta);
+}
+
+/* =========================================
+   RODAPÉ
+   ========================================= */
+.rodape {
+    margin-top: auto;
+    background-color: var(--cor-primaria);
+    color: #cbd5e1;
+    padding-top: 2.5rem;
+}
+
+.rodape-conteudo {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding-bottom: 2rem;
+}
+
+.rodape h3 {
+    color: #ffffff;
+    margin-bottom: 0.4rem;
+}
+
+.rodape-inferior {
+    background-color: #090e1a;
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.85rem;
+}
+
+/* =========================================
+   RESPONSIVIDADE (CELULARES E TABLETS)
+   ========================================= */
+@media (max-width: 850px) {
+    :root {
+        --largura-sidebar: 0px;
+    }
+
+    .sidebar-lateral {
+        width: 100%;
+        height: auto;
+        position: sticky;
+        top: 0;
+        padding: 0.75rem 1rem;
+    }
+
+    .sidebar-topo {
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+    .sidebar-toggle {
+        display: inline-block;
+    }
+
+    .sidebar-nav,
+    .sidebar-rodape {
+        display: none;
+    }
+
+    .sidebar-lateral.menu-aberto .sidebar-nav,
+    .sidebar-lateral.menu-aberto .sidebar-rodape {
+        display: flex;
+        margin-top: 0.75rem;
+    }
+
+    .conteudo-com-sidebar {
+        margin-left: 0;
+    }
+
+    .hero-conteudo,
+    .grid-duas-caixas,
+    .linha-entrada-mp,
+    .grid-producao {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .linha-insumo-receita,
     .grid-opcoes-destino {
         grid-template-columns: 1fr;
     }
+}
+
+/* ==========================================================================
+   ABA "ESTOQUE E ITENS PRODUZIDOS" (VISÃO AMPLIADA)
+   ========================================================================== */
+.resumo-estoque-produzidos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+
+.card-resumo-estoque {
+    background-color: #ffffff;
+    border: 1px solid var(--cor-borda);
+    border-top: 4px solid var(--cor-secundaria);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    box-shadow: var(--sombra);
+}
+
+.card-resumo-estoque span {
+    display: block;
+    font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.card-resumo-estoque strong {
+    font-size: 1.5rem;
+    color: var(--cor-primaria);
+}
+
+/* ==========================================================================
+   ITENS CONSOLIDADOS E SUB-DETALHAMENTO DE ENTREGAS EM "ESTOQUE E ITENS PRODUZIDOS"
+   ========================================================================== */
+.btn-detalhes-entrega {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.84rem;
+    background-color: var(--cor-primaria);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-detalhes-entrega:hover,
+.btn-detalhes-entrega.aberto {
+    background-color: var(--cor-secundaria);
+}
+
+.linha-detalhes-entregas td {
+    background-color: var(--cor-fundo-alt);
+    padding: 1rem 1.25rem;
+}
+
+.sub-painel-entregas {
+    background-color: #ffffff;
+    border: 1px solid var(--cor-borda);
+    border-left: 4px solid var(--cor-secundaria);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+}
+
+.sub-painel-entregas h4 {
+    color: var(--cor-primaria);
+    margin-bottom: 0.6rem;
+    font-size: 0.95rem;
+}
+
+.lista-sub-entregas {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+}
+
+.lista-sub-entregas li {
+    padding: 0.45rem 0.7rem;
+    background-color: var(--cor-fundo-alt);
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.bloco-tabela-consolidada {
+    margin-bottom: 2rem;
 }

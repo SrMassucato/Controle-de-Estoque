@@ -37,7 +37,7 @@ const receitasProducao = {
     }
 };
 
-// [ADICIONADO 1] Processos padrão do setor eletrônico e linhas ativas em produção
+// Processos padrão do setor eletrônico e linhas ativas/concluídas
 const processosSetorDisponiveis = [
     "Separação de componentes (Almoxarifado)",
     "Corte, decapagem e preparação de fios",
@@ -52,7 +52,51 @@ let linhasEmProducao = [];
 let linhasConcluidas = [];
 let itensProntosSemana = [];
 let linhaPendenteDestinoId = null;
+let subAbaDestinoAtiva = "Estoque";
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
+let toastTimeoutId = null;
+
+function escaparHtml(valor) {
+    return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function normalizarChave(texto) {
+    return String(texto ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+}
+
+function gerarIdUnico(prefixo) {
+    return `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function obterProximoNumeroLinha() {
+    const todas = [...(linhasEmProducao || []), ...(linhasConcluidas || [])];
+    const maior = todas.reduce((acc, item) => {
+        const num = typeof item.numeroLinha === "number" ? item.numeroLinha : 0;
+        return num > acc ? num : acc;
+    }, 0);
+    return maior + 1;
+}
+
+function exibirToastSistema(texto, tipo = "sucesso") {
+    const toast = document.getElementById("toast-sistema");
+    if (!toast) return;
+    toast.textContent = texto;
+    toast.className = `toast-sistema ${tipo === "erro" ? "erro" : ""}`;
+    if (toastTimeoutId) clearTimeout(toastTimeoutId);
+    toastTimeoutId = setTimeout(() => {
+        toast.classList.add("oculto");
+    }, 4000);
+}
 
 /* ==========================================================================
    PERSISTÊNCIA LOCAL (SALVA AUTOMATICAMENTE NO NAVEGADOR)
@@ -66,7 +110,6 @@ function salvarEstado() {
             .filter((texto) => texto !== "Nenhuma produção registrada nesta sessão.")
         : [];
 
-    // [ADICIONADO 2A] Salva também as linhas da aba "Em Produção"
     const estado = {
         materiasPrimas,
         receitasProducao,
@@ -75,7 +118,11 @@ function salvarEstado() {
         itensProntosSemana,
         historicoItens
     };
-    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado));
+    try {
+        localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado));
+    } catch (erro) {
+        console.error("Erro ao salvar dados no navegador:", erro);
+    }
 }
 
 function carregarEstado() {
@@ -92,6 +139,7 @@ function carregarEstado() {
         if (Array.isArray(estado.linhasConcluidas)) {
             linhasConcluidas = estado.linhasConcluidas;
         }
+
         if (Array.isArray(estado.itensProntosSemana)) {
             itensProntosSemana = estado.itensProntosSemana;
         }
@@ -101,7 +149,6 @@ function carregarEstado() {
             Object.assign(receitasProducao, estado.receitasProducao);
         }
 
-        // [ADICIONADO 2B] Restaura as linhas da aba "Em Produção"
         if (Array.isArray(estado.linhasEmProducao)) {
             linhasEmProducao = estado.linhasEmProducao;
         }
@@ -172,10 +219,10 @@ function renderizarTabelaInsumos() {
 
         const linha = document.createElement("tr");
         linha.innerHTML = `
-            <td><strong>${item.codigo}</strong></td>
-            <td>${item.nome}</td>
-            <td><strong>${item.quantidade}</strong> un/g</td>
-            <td>${item.minimo}</td>
+            <td><strong>${escaparHtml(item.codigo)}</strong></td>
+            <td>${escaparHtml(item.nome)}</td>
+            <td><strong>${Number(item.quantidade)}</strong> un/g</td>
+            <td>${Number(item.minimo)}</td>
             <td>${statusHtml}</td>
         `;
         corpoTabela.appendChild(linha);
@@ -265,8 +312,13 @@ if (formProducao) {
         const qtdProduzida = parseInt(document.getElementById("quantidade-produzida").value, 10);
         const responsavel = document.getElementById("responsavel").value.trim();
 
-        if (!produtoId || isNaN(qtdProduzida) || qtdProduzida <= 0 || responsavel.length < 3) {
-            exibirMensagem("Preencha todos os campos corretamente antes de confirmar.", "erro");
+        if (!produtoId || isNaN(qtdProduzida) || qtdProduzida <= 0) {
+            exibirMensagem("Selecione um produto e informe uma quantidade válida.", "erro");
+            return;
+        }
+
+        if (responsavel.length < 2) {
+            exibirMensagem("Informe o nome do operador (mínimo 2 caracteres).", "erro");
             return;
         }
 
@@ -298,10 +350,12 @@ if (formProducao) {
             insumo.quantidade -= qtdPorUnidade * qtdProduzida;
         }
 
-        // [ADICIONADO 3] Cria uma nova linha de produção na aba "Em Produção"
+        // 3. Cria uma nova linha de produção na aba "Em Produção"
+        const proximoNumero = obterProximoNumeroLinha();
+
         const novaLinhaProducao = {
-            id: `linha_${Date.now()}`,
-            numeroLinha: linhasEmProducao.length + 1,
+            id: gerarIdUnico("linha"),
+            numeroLinha: proximoNumero,
             produtoNome: receita.nome,
             quantidade: qtdProduzida,
             responsavel,
@@ -333,7 +387,6 @@ if (formProducao) {
         atualizarSelectEntradaMP();
         repopularSeletoresReceita();
         renderizarLinhasEmProducao();
-        produtoSelect.dispatchEvent(new Event("change"));
 
         exibirMensagem(
             `Produção de ${qtdProduzida}x ${receita.nome} registrada! Nova linha criada em "Em Produção".`,
@@ -341,9 +394,7 @@ if (formProducao) {
         );
 
         formProducao.reset();
-        if (listaReceita) {
-            listaReceita.innerHTML = "<li>Aguardando seleção de produto...</li>";
-        }
+        produtoSelect.dispatchEvent(new Event("change"));
     });
 }
 
@@ -421,11 +472,22 @@ function criarLinhaSeletorInsumo(indice) {
     inputQtd.value = "1";
 
     select.addEventListener("change", () => {
-        const proximaLinha = containerSeletores.querySelector(
-            `.linha-insumo-receita[data-indice="${indice + 1}"]`
-        );
-        if (select.value !== "" && !proximaLinha) {
+        const todasLinhas = Array.from(containerSeletores.querySelectorAll(".linha-insumo-receita"));
+        const ultimaLinha = todasLinhas[todasLinhas.length - 1];
+
+        if (select.value !== "" && linha === ultimaLinha) {
             criarLinhaSeletorInsumo(indice + 1);
+            return;
+        }
+
+        if (select.value === "" && todasLinhas.length > 1) {
+            const ultima = todasLinhas[todasLinhas.length - 1];
+            const penultima = todasLinhas[todasLinhas.length - 2];
+            const valUltima = ultima.querySelector("select")?.value || "";
+            const valPenultima = penultima.querySelector("select")?.value || "";
+            if (valUltima === "" && valPenultima === "") {
+                ultima.remove();
+            }
         }
     });
 
@@ -434,19 +496,26 @@ function criarLinhaSeletorInsumo(indice) {
     containerSeletores.appendChild(linha);
 }
 
-function obterConsumoSelecionado() {
+function validarEColetarConsumo() {
     const consumo = {};
-    if (!containerSeletores) return consumo;
+    if (!containerSeletores) return { consumo, erro: null };
 
     const linhas = containerSeletores.querySelectorAll(".linha-insumo-receita");
-    linhas.forEach((linha) => {
+    for (const linha of linhas) {
         const insumoId = linha.querySelector("select")?.value;
+        if (!insumoId) continue;
+
         const qtd = parseInt(linha.querySelector("input")?.value, 10);
-        if (insumoId && !isNaN(qtd) && qtd > 0) {
-            consumo[insumoId] = (consumo[insumoId] || 0) + qtd;
+        if (isNaN(qtd) || qtd <= 0) {
+            return {
+                consumo: {},
+                erro: "Informe uma quantidade válida (maior que zero) para todos os materiais selecionados."
+            };
         }
-    });
-    return consumo;
+        consumo[insumoId] = (consumo[insumoId] || 0) + qtd;
+    }
+
+    return { consumo, erro: null };
 }
 
 function criarInputProcesso(indice) {
@@ -512,7 +581,11 @@ if (btnAvancarProcessos) {
             return;
         }
 
-        const consumo = obterConsumoSelecionado();
+        const { consumo, erro } = validarEColetarConsumo();
+        if (erro) {
+            exibirMensagemReceita(erro, "erro");
+            return;
+        }
         if (Object.keys(consumo).length === 0) {
             exibirMensagemReceita("Selecione ao menos um material e uma quantidade válida.", "erro");
             return;
@@ -542,11 +615,16 @@ if (btnVoltarMateriais) {
 if (btnFinalizarReceita) {
     btnFinalizarReceita.addEventListener("click", () => {
         const nomeReceita = inputNomeReceita ? inputNomeReceita.value.trim() : "";
-        const consumo = obterConsumoSelecionado();
+        const { consumo, erro } = validarEColetarConsumo();
         const processos = obterProcessosDigitados();
 
         if (!nomeReceita) {
             exibirMensagemReceita("Digite o nome da receita.", "erro");
+            return;
+        }
+
+        if (erro) {
+            exibirMensagemReceita(erro, "erro");
             return;
         }
 
@@ -560,11 +638,26 @@ if (btnFinalizarReceita) {
             return;
         }
 
-        const chaveId = nomeReceita
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/[^a-z0-9]+/g, "_");
+        const nomeDuplicado = Object.values(receitasProducao).some(
+            (rec) => String(rec.nome || "").trim().toLowerCase() === nomeReceita.toLowerCase()
+        );
+        if (nomeDuplicado) {
+            exibirMensagemReceita(`Já existe uma receita cadastrada com o nome "${nomeReceita}".`, "erro");
+            return;
+        }
+
+        const baseChave = normalizarChave(nomeReceita);
+        if (!baseChave) {
+            exibirMensagemReceita("O nome da receita deve conter letras ou números.", "erro");
+            return;
+        }
+
+        let chaveId = baseChave;
+        let sufixo = 2;
+        while (receitasProducao[chaveId]) {
+            chaveId = `${baseChave}_${sufixo}`;
+            sufixo += 1;
+        }
 
         receitaPendenteConfirmacao = {
             chaveId,
@@ -641,8 +734,9 @@ if (btnConfirmarSalvarReceita) {
         resetarFluxoNovaReceita();
     });
 }
+
 /* ==========================================================================
-   [ADICIONADO 6] RENDERIZAÇÃO DA ABA "EM PRODUÇÃO"
+   RENDERIZAÇÃO DA ABA "EM PRODUÇÃO"
    ========================================================================== */
 const listaLinhasProducao = document.getElementById("lista-linhas-producao");
 
@@ -680,33 +774,34 @@ function renderizarLinhasEmProducao() {
                 let classeItem = "";
                 if (idx < indiceAtual) classeItem = "processo-concluido";
                 else if (idx === indiceAtual && !concluida) classeItem = "processo-ativo";
-                return `<li class="${classeItem}">${proc}</li>`;
+                return `<li class="${classeItem}">${escaparHtml(proc)}</li>`;
             })
             .join("")}</ol>`;
 
         const textoBotaoAvancar =
             indiceAtual >= processos.length - 1 ? "Concluir Produção" : "Avançar Processo →";
+        const idLinhaEscapado = escaparHtml(linhaItem.id);
 
         card.innerHTML = `
             <div class="card-linha-topo">
-                <strong>Linha #${linhaItem.numeroLinha} — ${linhaItem.produtoNome}</strong>
+                <strong>Linha #${Number(linhaItem.numeroLinha)} — ${escaparHtml(linhaItem.produtoNome)}</strong>
                 <span class="${concluida ? "badge-linha-concluida" : "badge-linha-ativa"}">${
                     concluida ? "Concluída" : "Em Produção"
                 }</span>
             </div>
-            <p><strong>Quantidade:</strong> ${linhaItem.quantidade} un. | <strong>Responsável:</strong> ${linhaItem.responsavel}</p>
-            <p><small>Início: ${linhaItem.dataHora}</small></p>
+            <p><strong>Quantidade:</strong> ${Number(linhaItem.quantidade)} un. | <strong>Responsável:</strong> ${escaparHtml(linhaItem.responsavel)}</p>
+            <p><small>Início: ${escaparHtml(linhaItem.dataHora)}</small></p>
             <div class="card-linha-etapa-atual">
-                <strong>Processo atual:</strong> ${nomeEtapaAtual}
+                <strong>Processo atual:</strong> ${escaparHtml(nomeEtapaAtual)}
             </div>
             ${processosHtml}
             <div class="card-linha-acoes">
-                <button type="button" class="btn btn-voltar-etapa" data-id-linha="${linhaItem.id}" ${
+                <button type="button" class="btn btn-voltar-etapa" data-id-linha="${idLinhaEscapado}" ${
                     indiceAtual === 0 ? "disabled" : ""
                 }>
                     ← Voltar Processo
                 </button>
-                <button type="button" class="btn btn-primario btn-avancar-etapa" data-id-linha="${linhaItem.id}" ${
+                <button type="button" class="btn btn-primario btn-avancar-etapa" data-id-linha="${idLinhaEscapado}" ${
                     concluida ? "disabled" : ""
                 }>
                     ${textoBotaoAvancar}
@@ -717,7 +812,7 @@ function renderizarLinhasEmProducao() {
         listaLinhasProducao.appendChild(card);
     });
 
-    // Botão AVANÇAR PROCESSO com confirmação obrigatória
+    // Botão AVANÇAR PROCESSO com confirmação obrigatória e pop-up de destino no final
     listaLinhasProducao.querySelectorAll(".btn-avancar-etapa").forEach((btn) => {
         btn.addEventListener("click", () => {
             const idLinha = btn.getAttribute("data-id-linha");
@@ -734,18 +829,33 @@ function renderizarLinhasEmProducao() {
             if (atual >= processos.length) return;
 
             const ehUltimo = atual === processos.length - 1;
-            const mensagemConfirmacao = ehUltimo
-                ? `Confirmar a conclusão do último processo ("${processos[atual]}") e finalizar a Linha #${alvo.numeroLinha} (${alvo.produtoNome})?`
-                : `Confirmar a conclusão do processo "${processos[atual]}" e avançar para "${processos[atual + 1]}" na Linha #${alvo.numeroLinha} (${alvo.produtoNome})?`;
 
-            if (!window.confirm(mensagemConfirmacao)) return;
+            if (ehUltimo) {
+                const confirmarFinal = window.confirm(
+                    `Confirmar a conclusão do último processo ("${processos[atual]}") da Linha #${alvo.numeroLinha} (${alvo.produtoNome})?`
+                );
+                if (!confirmarFinal) return;
+
+                linhaPendenteDestinoId = alvo.id;
+                const descDestino = document.getElementById("descricao-modal-destino");
+                const modalDestino = document.getElementById("modal-destino-conclusao");
+
+                if (descDestino) {
+                    descDestino.textContent = `Linha #${alvo.numeroLinha} — ${alvo.produtoNome} (${alvo.quantidade} un.). Escolha o destino do item produzido:`;
+                }
+                if (modalDestino) {
+                    modalDestino.classList.remove("oculto");
+                }
+                return;
+            }
+
+            const confirmarAvanco = window.confirm(
+                `Confirmar a conclusão do processo "${processos[atual]}" e avançar para "${processos[atual + 1]}" na Linha #${alvo.numeroLinha} (${alvo.produtoNome})?`
+            );
+            if (!confirmarAvanco) return;
 
             alvo.indiceProcessoAtual = atual + 1;
-            if (alvo.indiceProcessoAtual >= processos.length) {
-                alvo.status = "Concluída";
-            } else {
-                alvo.status = "Em Produção";
-            }
+            alvo.status = "Em Produção";
 
             salvarEstado();
             renderizarLinhasEmProducao();
@@ -770,6 +880,323 @@ function renderizarLinhasEmProducao() {
             renderizarLinhasEmProducao();
         });
     });
+}
+
+/* ==========================================================================
+   DESTINO NA CONCLUSÃO (ESTOQUE / VENDAS / ATACADO / FULL), PRONTOS (7D) E CONCLUÍDOS
+   ========================================================================== */
+const modalDestinoConclusao = document.getElementById("modal-destino-conclusao");
+const btnCancelarDestino = document.getElementById("btn-cancelar-destino");
+const botoesOpcaoDestino = document.querySelectorAll(".btn-opcao-destino");
+const botoesSubAbaConcluidos = document.querySelectorAll(".btn-sub-aba");
+const painelSubAbaConcluidos = document.getElementById("painel-sub-aba-concluidos");
+
+function filtrarProntosValidosSemana() {
+    const agora = Date.now();
+    return (itensProntosSemana || []).filter((item) => {
+        const entregueEm = typeof item.entregueEmTimestamp === "number" ? item.entregueEmTimestamp : 0;
+        return agora - entregueEm <= SETE_DIAS_MS;
+    });
+}
+
+function renderizarProntosEConcluidos() {
+    const prontosAtivos = filtrarProntosValidosSemana();
+    if (prontosAtivos.length !== itensProntosSemana.length) {
+        itensProntosSemana = prontosAtivos;
+        salvarEstado();
+    }
+
+    if (!painelSubAbaConcluidos) return;
+
+    const destinoAtual = subAbaDestinoAtiva || "Estoque";
+    const destinoAtualEscapado = escaparHtml(destinoAtual);
+    const prontosDoDestino = prontosAtivos.filter((item) => item.destino === destinoAtual);
+    const concluidasDoDestino = (linhasConcluidas || []).filter(
+        (linha) => linha.destino === destinoAtual
+    );
+
+    const prontosHtml =
+        prontosDoDestino.length === 0
+            ? `<p class="texto-vazio">Nenhum item entregue em <strong>${destinoAtualEscapado}</strong> nos últimos 7 dias.</p>`
+            : `<div class="lista-itens-prontos">${prontosDoDestino
+                  .map(
+                      (item) => `
+                <div class="card-item-pronto">
+                    <div>
+                        <strong>${escaparHtml(item.produtoNome)}</strong> (${Number(item.quantidade)} un.)
+                        <span class="badge-destino">${escaparHtml(item.destino)}</span>
+                    </div>
+                    <p><strong>Onde está:</strong> ${escaparHtml(item.destino)}</p>
+                    <p><small>Entregue em: ${escaparHtml(item.dataHoraEntrega)}</small></p>
+                    <p><small>Operador: ${escaparHtml(item.responsavel)}</small></p>
+                </div>`
+                  )
+                  .join("")}</div>`;
+
+    const concluidasHtml =
+        concluidasDoDestino.length === 0
+            ? `<p class="texto-vazio">Nenhuma linha concluída enviada para <strong>${destinoAtualEscapado}</strong>.</p>`
+            : `<div class="lista-linhas-producao">${concluidasDoDestino
+                  .map(
+                      (linhaConc) => `
+                <article class="card-linha-producao concluida">
+                    <div class="card-linha-topo">
+                        <strong>Linha #${Number(linhaConc.numeroLinha)} — ${escaparHtml(linhaConc.produtoNome)}</strong>
+                        <span class="badge-linha-concluida">${escaparHtml(linhaConc.destino)}</span>
+                    </div>
+                    <p><strong>Quantidade:</strong> ${Number(linhaConc.quantidade)} un. | <strong>Responsável:</strong> ${escaparHtml(linhaConc.responsavel)}</p>
+                    <p><strong>Onde está:</strong> ${escaparHtml(linhaConc.destino)}</p>
+                    <p><small>Encerrado em: ${escaparHtml(linhaConc.dataHoraConclusao)}</small></p>
+                </article>`
+                  )
+                  .join("")}</div>`;
+
+    painelSubAbaConcluidos.innerHTML = `
+        <div class="sub-secao-destino">
+            <h3>📦 Prontos — ${destinoAtualEscapado} (Últimos 7 dias)</h3>
+            <p class="dica-etapa">Mostra data, horário da entrega e onde o item está durante 1 semana após a conclusão.</p>
+            ${prontosHtml}
+        </div>
+        <div class="sub-secao-destino">
+            <h3>✅ Processos Concluídos — ${destinoAtualEscapado}</h3>
+            ${concluidasHtml}
+        </div>
+    `;
+}
+
+botoesSubAbaConcluidos.forEach((btnSub) => {
+    btnSub.addEventListener("click", () => {
+        const destino = btnSub.getAttribute("data-sub-aba");
+        if (!destino) return;
+        subAbaDestinoAtiva = destino;
+        botoesSubAbaConcluidos.forEach((b) => b.classList.toggle("ativa", b === btnSub));
+        renderizarProntosEConcluidos();
+    });
+});
+
+function concluirLinhaComDestino(destinoEscolhido) {
+    if (!linhaPendenteDestinoId) return;
+
+    const indiceLinha = linhasEmProducao.findIndex((l) => l.id === linhaPendenteDestinoId);
+    if (indiceLinha === -1) return;
+
+    const [linhaEncerrada] = linhasEmProducao.splice(indiceLinha, 1);
+    const agoraMs = Date.now();
+    const dataHoraFormatada = new Date(agoraMs).toLocaleString("pt-BR");
+
+    const processos =
+        Array.isArray(linhaEncerrada.processos) && linhaEncerrada.processos.length > 0
+            ? linhaEncerrada.processos
+            : [...processosSetorDisponiveis];
+
+    linhasConcluidas.unshift({
+        ...linhaEncerrada,
+        status: "Concluída",
+        indiceProcessoAtual: processos.length,
+        destino: destinoEscolhido,
+        dataHoraConclusao: dataHoraFormatada
+    });
+
+    itensProntosSemana.unshift({
+        id: gerarIdUnico("pronto"),
+        produtoNome: linhaEncerrada.produtoNome,
+        quantidade: linhaEncerrada.quantidade,
+        responsavel: linhaEncerrada.responsavel,
+        destino: destinoEscolhido,
+        dataHoraEntrega: dataHoraFormatada,
+        entregueEmTimestamp: agoraMs
+    });
+
+    linhaPendenteDestinoId = null;
+    if (modalDestinoConclusao) {
+        modalDestinoConclusao.classList.add("oculto");
+    }
+
+    // Seleciona automaticamente a sub-aba correspondente ao destino escolhido
+    subAbaDestinoAtiva = destinoEscolhido;
+    botoesSubAbaConcluidos.forEach((b) => {
+        b.classList.toggle("ativa", b.getAttribute("data-sub-aba") === destinoEscolhido);
+    });
+
+    salvarEstado();
+    renderizarLinhasEmProducao();
+    renderizarProntosEConcluidos();
+    renderizarEstoqueItensProduzidos();
+}
+
+if (btnCancelarDestino) {
+    btnCancelarDestino.addEventListener("click", () => {
+        linhaPendenteDestinoId = null;
+        if (modalDestinoConclusao) {
+            modalDestinoConclusao.classList.add("oculto");
+        }
+    });
+}
+
+botoesOpcaoDestino.forEach((btnDestino) => {
+    btnDestino.addEventListener("click", () => {
+        const destino = btnDestino.getAttribute("data-destino");
+        if (destino) {
+            concluirLinhaComDestino(destino);
+        }
+    });
+});
+
+/* ==========================================================================
+   VISÃO AMPLIADA: ABA "ESTOQUE E ITENS PRODUZIDOS" (COMPRIMIDO + SUB-ENTREGAS)
+   ========================================================================== */
+const resumoEstoqueProduzidos = document.getElementById("resumo-estoque-produzidos");
+const listaProntosEstoqueAmpliada = document.getElementById("lista-prontos-estoque-ampliada");
+const tabelaEstoqueProduzidosCorpo = document.getElementById("tabela-estoque-produzidos-corpo");
+
+const produtosEstoqueExpandidos = new Set();
+
+function renderizarEstoqueItensProduzidos() {
+    const prontosValidos = filtrarProntosValidosSemana().filter(
+        (item) => item.destino === "Estoque"
+    );
+    const concluidosEstoque = (linhasConcluidas || []).filter(
+        (linha) => linha.destino === "Estoque"
+    );
+
+    // Comprime produtos iguais em um único registro somando quantidades e guardando entregas
+    const mapaConsolidado = new Map();
+
+    concluidosEstoque.forEach((linha) => {
+        const chaveProduto = (linha.produtoNome || "Item").trim();
+        const qtd = Number(linha.quantidade) || 0;
+        const dataHora = linha.dataHoraConclusao || linha.dataHora || "-";
+
+        if (!mapaConsolidado.has(chaveProduto)) {
+            mapaConsolidado.set(chaveProduto, {
+                produtoNome: chaveProduto,
+                quantidadeTotal: 0,
+                ultimaEntrega: dataHora,
+                entregas: []
+            });
+        }
+
+        const grupo = mapaConsolidado.get(chaveProduto);
+        grupo.quantidadeTotal += qtd;
+        grupo.entregas.push({
+            numeroLinha: linha.numeroLinha,
+            quantidade: qtd,
+            responsavel: linha.responsavel || "-",
+            dataHora
+        });
+    });
+
+    const itensConsolidados = Array.from(mapaConsolidado.values());
+    const totalUnidadesEstoque = itensConsolidados.reduce(
+        (soma, item) => soma + item.quantidadeTotal,
+        0
+    );
+
+    if (resumoEstoqueProduzidos) {
+        resumoEstoqueProduzidos.innerHTML = `
+            <div class="card-resumo-estoque">
+                <span>Produtos Distintos em Estoque</span>
+                <strong>${itensConsolidados.length}</strong>
+            </div>
+            <div class="card-resumo-estoque">
+                <span>Total de Unidades em Estoque</span>
+                <strong>${totalUnidadesEstoque} un.</strong>
+            </div>
+            <div class="card-resumo-estoque">
+                <span>Prontos na Última Semana (7d)</span>
+                <strong>${prontosValidos.length}</strong>
+            </div>
+        `;
+    }
+
+    if (listaProntosEstoqueAmpliada) {
+        if (prontosValidos.length === 0) {
+            listaProntosEstoqueAmpliada.innerHTML = `<p class="texto-vazio">Nenhum item entregue em <strong>Estoque</strong> nos últimos 7 dias.</p>`;
+        } else {
+            listaProntosEstoqueAmpliada.innerHTML = prontosValidos
+                .map(
+                    (item) => `
+                <div class="card-item-pronto">
+                    <div>
+                        <strong>${item.produtoNome}</strong> (${item.quantidade} un.)
+                        <span class="badge-destino">${item.destino}</span>
+                    </div>
+                    <p><strong>Onde está:</strong> ${item.destino}</p>
+                    <p><small>Entregue em: ${item.dataHoraEntrega}</small></p>
+                    <p><small>Operador: ${item.responsavel}</small></p>
+                </div>`
+                )
+                .join("");
+        }
+    }
+
+    if (tabelaEstoqueProduzidosCorpo) {
+        if (itensConsolidados.length === 0) {
+            tabelaEstoqueProduzidosCorpo.innerHTML = `<tr><td colspan="5" style="text-align:center;">Nenhum item produzido enviado para Estoque até o momento.</td></tr>`;
+            return;
+        }
+
+        tabelaEstoqueProduzidosCorpo.innerHTML = "";
+
+        itensConsolidados.forEach((grupo, idx) => {
+            const chaveDetalhe = `${idx}_${grupo.produtoNome}`;
+            const estaAberto = produtosEstoqueExpandidos.has(chaveDetalhe);
+
+            const linhaPrincipal = document.createElement("tr");
+            linhaPrincipal.innerHTML = `
+                <td><strong>${grupo.produtoNome}</strong></td>
+                <td><strong>${grupo.quantidadeTotal}</strong> un.</td>
+                <td>${grupo.entregas.length} entrega(s)</td>
+                <td>${grupo.ultimaEntrega}</td>
+                <td>
+                    <button type="button" class="btn-detalhes-entrega ${estaAberto ? "aberto" : ""}" data-chave-detalhe="${chaveDetalhe}">
+                        ${estaAberto ? "▲ Ocultar Entregas" : "▼ Ver Entregas"}
+                    </button>
+                </td>
+            `;
+            tabelaEstoqueProduzidosCorpo.appendChild(linhaPrincipal);
+
+            const linhaSub = document.createElement("tr");
+            linhaSub.className = `linha-detalhes-entregas ${estaAberto ? "" : "oculto"}`;
+
+            const entregasItensHtml = grupo.entregas
+                .map(
+                    (ent) => `
+                <li>
+                    <span><strong>Linha #${ent.numeroLinha}</strong> — +${ent.quantidade} un. (Operador: ${ent.responsavel})</span>
+                    <span><strong>Entregue em:</strong> ${ent.dataHora}</span>
+                </li>`
+                )
+                .join("");
+
+            linhaSub.innerHTML = `
+                <td colspan="5">
+                    <div class="sub-painel-entregas">
+                        <h4>🕒 Histórico de Entregas — ${grupo.produtoNome}</h4>
+                        <ul class="lista-sub-entregas">
+                            ${entregasItensHtml}
+                        </ul>
+                    </div>
+                </td>
+            `;
+            tabelaEstoqueProduzidosCorpo.appendChild(linhaSub);
+        });
+
+        tabelaEstoqueProduzidosCorpo.querySelectorAll(".btn-detalhes-entrega").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const chave = btn.getAttribute("data-chave-detalhe");
+                if (!chave) return;
+
+                if (produtosEstoqueExpandidos.has(chave)) {
+                    produtosEstoqueExpandidos.delete(chave);
+                } else {
+                    produtosEstoqueExpandidos.add(chave);
+                }
+
+                renderizarEstoqueItensProduzidos();
+            });
+        });
+    }
 }
 
 /* ==========================================================================
@@ -844,22 +1271,25 @@ function exportarExcelEcoferro() {
         }
     });
 
-    // ABA 3: Histórico e Linhas de Produção
-    const registrosHistorico = historicoProducao
-        ? Array.from(historicoProducao.querySelectorAll("li"))
-            .map((li) => li.textContent.trim())
-            .filter((txt) => txt && txt !== "Nenhuma produção registrada nesta sessão.")
-        : [];
-
+    // ABA 3: Histórico e Linhas Concluídas
     const linhasHistorico = [
-        criarLinhaXml(["Registro de Produção"], true)
+        criarLinhaXml(["Linha", "Produto", "Quantidade", "Operador", "Destino", "Data e Hora Conclusão"], true)
     ];
 
-    if (registrosHistorico.length === 0) {
-        linhasHistorico.push(criarLinhaXml(["Nenhuma produção registrada nesta sessão."]));
+    if (linhasConcluidas.length === 0) {
+        linhasHistorico.push(criarLinhaXml(["-", "Nenhuma produção concluída registrada.", 0, "-", "-", "-"]));
     } else {
-        registrosHistorico.forEach((registro) => {
-            linhasHistorico.push(criarLinhaXml([registro]));
+        linhasConcluidas.forEach((item) => {
+            linhasHistorico.push(
+                criarLinhaXml([
+                    `Linha #${item.numeroLinha}`,
+                    item.produtoNome,
+                    item.quantidade,
+                    item.responsavel,
+                    item.destino,
+                    item.dataHoraConclusao
+                ])
+            );
         });
     }
 
@@ -876,14 +1306,18 @@ function exportarExcelEcoferro() {
         </Style>
     </Styles>
     ${criarAbaXml("Materias Primas", linhasMP)}
-    ${criarAbaXml("Pronto", linhasPronto)}
-    ${criarAbaXml("Historico Producao", linhasHistorico)}
+    ${criarAbaXml("Receitas", linhasPronto)}
+    ${criarAbaXml("Concluidos", linhasHistorico)}
 </Workbook>`;
 
     const blob = new Blob([workbookXml], { type: "application/vnd.ms-excel;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const linkDownload = document.createElement("a");
-    const dataHoje = new Date().toISOString().slice(0, 10);
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
+    const dataHoje = `${ano}-${mes}-${dia}`;
 
     linkDownload.href = url;
     linkDownload.download = `ecoferro-eletronica-${dataHoje}.xls`;
@@ -892,8 +1326,10 @@ function exportarExcelEcoferro() {
     document.body.removeChild(linkDownload);
     URL.revokeObjectURL(url);
 
+    const textoSucessoExcel = "Arquivo Excel gerado com as abas 'Materias Primas', 'Receitas' e 'Concluidos'!";
+    exibirToastSistema(textoSucessoExcel, "sucesso");
     if (mensagemReceita) {
-        mensagemReceita.textContent = "Arquivo Excel gerado com as abas 'Materias Primas', 'Pronto' e 'Historico Producao'!";
+        mensagemReceita.textContent = textoSucessoExcel;
         mensagemReceita.className = "mensagem-alerta sucesso";
     }
 }
@@ -941,7 +1377,15 @@ if (formNovaMP) {
             return;
         }
 
-        const idInterno = codigo.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+        const idInterno = normalizarChave(codigo);
+        if (!idInterno) {
+            if (mensagemNovaMP) {
+                mensagemNovaMP.textContent = "O ID / Código precisa conter letras ou números.";
+                mensagemNovaMP.className = "mensagem-alerta erro";
+            }
+            return;
+        }
+
         const jaExiste = materiasPrimas.some(
             (m) => m.id === idInterno || m.codigo.toUpperCase() === codigo
         );
@@ -967,6 +1411,9 @@ if (formNovaMP) {
         renderizarTabelaInsumos();
         atualizarSelectEntradaMP();
         repopularSeletoresReceita();
+        if (produtoSelect && produtoSelect.value) {
+            produtoSelect.dispatchEvent(new Event("change"));
+        }
 
         if (mensagemNovaMP) {
             mensagemNovaMP.textContent = `Matéria-prima "${nome}" (${codigo}) cadastrada com estoque inicial 0.`;
@@ -1007,6 +1454,9 @@ if (formEntradaMP) {
         renderizarTabelaInsumos();
         atualizarSelectEntradaMP();
         repopularSeletoresReceita();
+        if (produtoSelect && produtoSelect.value) {
+            produtoSelect.dispatchEvent(new Event("change"));
+        }
 
         if (mensagemEntradaMP) {
             mensagemEntradaMP.textContent = `Entrada de +${qtdChegou} em "${insumo.nome}" registrada! Novo saldo: ${insumo.quantidade}.`;
@@ -1052,6 +1502,32 @@ botoesOuLinksAba.forEach((elemento) => {
     });
 });
 
+function fecharModaisAbertos() {
+    if (modalConfirmarReceita && !modalConfirmarReceita.classList.contains("oculto")) {
+        receitaPendenteConfirmacao = null;
+        modalConfirmarReceita.classList.add("oculto");
+    }
+    if (modalDestinoConclusao && !modalDestinoConclusao.classList.contains("oculto")) {
+        linhaPendenteDestinoId = null;
+        modalDestinoConclusao.classList.add("oculto");
+    }
+}
+
+[modalConfirmarReceita, modalDestinoConclusao].forEach((modal) => {
+    if (!modal) return;
+    modal.addEventListener("click", (evento) => {
+        if (evento.target === modal) {
+            fecharModaisAbertos();
+        }
+    });
+});
+
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") {
+        fecharModaisAbertos();
+    }
+});
+
 /* ==========================================================================
    INICIALIZAÇÃO DA PÁGINA
    ========================================================================== */
@@ -1062,4 +1538,6 @@ atualizarSelectProdutosProducao();
 criarLinhaSeletorInsumo(0);
 criarInputProcesso(0);
 renderizarLinhasEmProducao();
+renderizarProntosEConcluidos();
+renderizarEstoqueItensProduzidos();
 abrirAba("inicio");
