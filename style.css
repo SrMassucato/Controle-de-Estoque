@@ -1,32 +1,32 @@
 /* ==================== 1. VARIÁVEIS E RESET ==================== */
-/* Paleta de cores, largura da sidebar e sombra padrão reutilizadas em todo o layout */
+/* Variáveis globais (:root) para manter identidade visual consistente em toda a interface */
 :root {
-    --cor-primaria: #0f172a;
-    --cor-secundaria: #10b981;
-    --cor-secundaria-hover: #059669;
-    --cor-fundo: #ffffff;
-    --cor-fundo-alt: #f1f5f9;
-    --cor-texto: #334155;
-    --cor-borda: #cbd5e1;
-    --cor-alerta: #ef4444;
-    --largura-sidebar: 240px;
+    --cor-primaria: #0f172a;          /* Azul-marinho escuro (sidebar, cabeçalhos e rodapé) */
+    --cor-secundaria: #10b981;        /* Verde esmeralda (ações principais e destaques positivos) */
+    --cor-secundaria-hover: #059669;  /* Verde escuro para estado hover */
+    --cor-fundo: #ffffff;             /* Fundo principal claro */
+    --cor-fundo-alt: #f1f5f9;         /* Cinza claro para cartões internos e seções alternadas */
+    --cor-texto: #334155;             /* Cinza escuro para leitura confortável */
+    --cor-borda: #cbd5e1;             /* Borda sutil para inputs e divisórias */
+    --cor-alerta: #ef4444;            /* Vermelho para alertas de erro e estoque crítico */
+    --largura-sidebar: 240px;         /* Largura fixa do menu lateral no desktop */
     --sombra: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-/* Padronização de box-sizing e remoção de margens padrão do navegador */
+/* Remove margens/espaçamentos padrão dos navegadores e padroniza o cálculo de tamanho (border-box) */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var(--cor-texto); background: var(--cor-fundo); line-height: 1.6; }
 
-/* Classes utilitárias de centralização, visibilidade e espaçamento */
+/* Classes utilitárias reutilizáveis */
 .container { width: 90%; max-width: 1140px; margin: 0 auto; }
-.oculto { display: none !important; }
+.oculto { display: none !important; } /* Esconde elementos e modais via JavaScript */
 .bloco-espacado { margin-top: 2rem; }
 .bloco-espacado-baixo { margin-bottom: 1.75rem; }
 .texto-vazio { color: #64748b; font-style: italic; padding: 0.75rem 0; }
 
 /* ==================== 2. SIDEBAR E ABAS ==================== */
-/* Barra lateral fixa à esquerda em telas desktop */
+/* Barra lateral fixa à esquerda ocupando 100% da altura da janela */
 .sidebar-lateral {
     position: fixed; top: 0; left: 0; width: var(--largura-sidebar); height: 100vh;
     background: var(--cor-primaria); color: #fff;
@@ -35,28 +35,29 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
     box-shadow: 2px 0 12px rgba(15, 23, 42, 0.25);
 }
 
-/* Cabeçalho da barra lateral com marca e botão mobile */
+/* Cabeçalho da sidebar com logotipo e botão de menu mobile */
 .sidebar-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
 .sidebar-logo { text-decoration: none; color: #fff; display: flex; flex-direction: column; line-height: 1.15; }
 .sidebar-logo span { font-weight: 700; font-size: 1.1rem; }
 .sidebar-logo small { color: var(--cor-secundaria); font-size: 0.8rem; font-weight: 600; }
 
+/* Botão hambúrguer oculto no desktop (ativado apenas via @media abaixo de 850px) */
 .sidebar-toggle { display: none; background: rgba(255, 255, 255, 0.1); color: #fff; border: none; border-radius: 6px; padding: 0.4rem 0.65rem; font-size: 1.1rem; cursor: pointer; }
 .sidebar-nav { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1.25rem; flex: 1; }
 .sidebar-link { text-decoration: none; color: #cbd5e1; padding: 0.7rem 0.85rem; border-radius: 8px; font-weight: 500; font-size: 0.95rem; transition: 0.2s; }
 .sidebar-link:hover, .sidebar-link.ativo { background: rgba(16, 185, 129, 0.16); color: #fff; transform: translateX(3px); }
 .sidebar-rodape { padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.12); }
 
-/* Área principal deslocada pela largura da sidebar */
+/* Área principal empurrada para a direita para não ficar sob a sidebar fixa */
 .conteudo-com-sidebar { margin-left: var(--largura-sidebar); min-height: 100vh; display: flex; flex-direction: column; }
 
-/* Controle de exibição das abas: oculta todas e mostra somente a .aba-ativa */
+/* Sistema de abas SPA: esconde todas as seções e exibe somente a que possui .aba-ativa */
 [data-secao] { display: none; }
-[data-secao].aba-ativa { display: block; animation: fadeInAba 0.2s ease; }
+[data-secao].aba-ativa { display: flex; animation: fadeInAba 0.2s ease; }
 @keyframes fadeInAba { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
 /* ==================== 3. BOTÕES ==================== */
-/* Estilos base e variações de cor/contorno para botões */
+/* Estrutura base dos botões e variações visuais */
 .btn { display: inline-block; padding: 0.75rem 1.4rem; border-radius: 6px; font-weight: 600; text-decoration: none; cursor: pointer; border: none; font-size: 0.95rem; transition: 0.25s; text-align: center; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .btn-largura-total { width: 100%; }
@@ -76,7 +77,7 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .btn-voltar-etapa, .btn-avancar-etapa { padding: 0.5rem 0.9rem; font-size: 0.88rem; }
 
 /* ==================== 4. HERO E SEÇÕES ==================== */
-/* Banner inicial da aba Início e cabeçalhos padrão de cada seção */
+/* Banner de boas-vindas da aba Início */
 .hero { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 4.5rem 0; }
 .hero-conteudo { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 2.5rem; align-items: center; }
 .badge { display: inline-block; background: rgba(16, 185, 129, 0.2); color: var(--cor-secundaria); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600; margin-bottom: 1rem; }
@@ -84,7 +85,9 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .hero-texto p { color: #cbd5e1; margin-bottom: 1.8rem; font-size: 1.05rem; }
 .hero-botoes { display: flex; gap: 1rem; flex-wrap: wrap; }
 .hero-imagem img { width: 100%; border-radius: 12px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4); border: 2px solid #334155; }
+.hero.aba-ativa { display: flex; flex-direction: column; justify-content: center; flex: 1; }
 
+/* Espaçamento e títulos padrão das seções internas */
 .secao { padding: 4rem 0; }
 .secao-cinza { background: var(--cor-fundo-alt); }
 .titulo-secao { font-size: 1.9rem; color: var(--cor-primaria); text-align: center; margin-bottom: 0.4rem; }
@@ -92,11 +95,12 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .titulo-bloco-concluidos { color: var(--cor-primaria); font-size: 1.2rem; margin-bottom: 0.85rem; }
 
 /* ==================== 5. CARDS, FORMULÁRIOS E ALERTAS ==================== */
-/* Estruturas de grade, cartões brancos, inputs e caixas de feedback */
+/* Grade de duas colunas e cartões brancos com borda e sombra */
 .grid-duas-colunas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.8rem; align-items: start; }
 .card { background: #fff; padding: 2rem; border-radius: 10px; border: 1px solid var(--cor-borda); box-shadow: var(--sombra); }
 .card h3 { color: var(--cor-primaria); margin-bottom: 1.2rem; }
 
+/* Estilização dos campos de formulário */
 .linha-entrada-mp { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1rem; align-items: end; }
 .campo-form { margin-bottom: 1.2rem; }
 .campo-form label, .rotulo-etapa { display: block; font-weight: 600; margin-bottom: 0.4rem; color: var(--cor-primaria); }
@@ -107,22 +111,36 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 }
 .campo-form input:focus, .campo-form select:focus, .input-processo-receita:focus { outline: none; border-color: var(--cor-secundaria); }
 
+/* Caixas de feedback de sucesso (verde) e erro (vermelho) */
 .mensagem-alerta { margin-top: 1rem; padding: 0.9rem; border-radius: 6px; font-weight: 600; font-size: 0.92rem; }
 .mensagem-alerta.sucesso { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
 .mensagem-alerta.erro { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
-/* Listas de receita técnica, histórico recente e seletores dinâmicos */
+/* Listas de receita técnica, histórico recente e seletores dinâmicos de insumos */
 .lista-insumos-receita { margin: 1rem 0 1.5rem 1.2rem; color: var(--cor-primaria); font-weight: 500; }
 .historico-box { background: var(--cor-fundo-alt); padding: 1rem; border-radius: 8px; }
 .historico-box h4 { margin-bottom: 0.5rem; font-size: 0.95rem; }
 .historico-box ul { margin-left: 1.2rem; font-size: 0.88rem; }
+
+/* Miniatura da imagem na tabela Estoque MP */
+.miniatura-mp { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--cor-borda); display: block; }
+.sem-imagem-mp { width: 48px; height: 48px; border-radius: 6px; background: var(--cor-fundo-alt); border: 1px dashed var(--cor-borda); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #94a3b8; }
+
+/* Área de visualização ampliada da imagem no modal de Matéria-Prima */
+.preview-foto-mp-modal { background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-radius: 8px; padding: 1rem; margin-bottom: 1.2rem; display: flex; align-items: center; justify-content: center;min-height: 180px;}
+.preview-foto-mp-modal img { max-width: 100%; max-height: 240px; border-radius: 8px; object-fit: contain; box-shadow: var(--sombra); }
+.sem-foto-modal { color: #64748b; font-size: 0.95rem; font-weight: 500; }
+
+/* Torna a miniatura e o placeholder clicáveis com feedback visual no hover */
+.miniatura-mp, .sem-imagem-mp { cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; }
+.miniatura-mp:hover, .sem-imagem-mp:hover { transform: scale(1.06); border-color: var(--cor-secundaria); }
 
 .seletores-receita { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; }
 .linha-insumo-receita { display: grid; grid-template-columns: 2fr 1fr; gap: 0.75rem; align-items: center; }
 .acoes-receita { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
 
 /* ==================== 6. TABELAS E FILTROS ==================== */
-/* Barra de filtros e estilização das tabelas responsivas */
+/* Botões de filtro de estoque e sub-abas de destinos */
 .filtros, .sub-abas-concluidos { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 1.3rem; }
 .btn-filtro, .btn-sub-aba {
     padding: 0.55rem 1rem; border: 1.5px solid var(--cor-borda); background: #fff;
@@ -133,46 +151,51 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
     background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria);
 }
 
+/* Container com rolagem horizontal para tabelas em telas estreitas */
 .tabela-responsiva { overflow-x: auto; background: #fff; border-radius: 10px; box-shadow: var(--sombra); }
 .tabela-estoque { width: 100%; border-collapse: collapse; text-align: left; }
 .tabela-estoque th, .tabela-estoque td { padding: 1rem; border-bottom: 1px solid #e2e8f0; }
 .tabela-estoque th { background: var(--cor-primaria); color: #fff; }
 
-/* Selos de status de estoque normal ou crítico */
+/* Etiquetas coloridas indicando estoque normal ou necessidade de reposição */
 .status-badge { padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
 .status-ok { background: #dcfce7; color: #166534; }
 .status-baixo { background: #fee2e2; color: #991b1b; }
 
 /* ==================== 7. LINHAS EM PRODUÇÃO E CONCLUÍDOS ==================== */
-/* Cards das linhas ativas, progresso visual das etapas e itens concluídos */
+/* Grade responsiva para cards de lotes em produção */
 .lista-linhas-producao { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1rem; }
 .card-linha-producao { background: #fff; border: 1px solid var(--cor-borda); border-left: 5px solid var(--cor-secundaria); border-radius: 10px; padding: 1rem; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
 .card-linha-producao.concluida { border-left-color: #64748b; opacity: 0.92; }
 .card-linha-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 
+/* Badges de status da linha e destino */
 .badge-linha-ativa, .badge-linha-concluida, .badge-destino { font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; display: inline-block; }
 .badge-linha-ativa { background: #dcfce7; color: #166534; }
 .badge-linha-concluida { background: #e2e8f0; color: #334155; }
 .badge-destino { background: var(--cor-primaria); color: #fff; margin-left: 0.35rem; }
 
+/* Destaque da etapa atual e lista visual de progresso (riscado = concluído, negrito = atual) */
 .card-linha-etapa-atual { background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-radius: 8px; padding: 0.65rem 0.8rem; margin: 0.65rem 0; font-size: 0.92rem; }
 .card-linha-processos { margin: 0.6rem 0 0.85rem 1.1rem; font-size: 0.9rem; }
 .card-linha-processos li.processo-concluido { text-decoration: line-through; color: #64748b; }
 .card-linha-processos li.processo-ativo { font-weight: 700; color: var(--cor-primaria); }
 .card-linha-acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
 
+/* Subseções e cards de itens prontos nos últimos 7 dias */
 .sub-secao-destino { margin-bottom: 1.75rem; }
 .sub-secao-destino:last-child { margin-bottom: 0; }
 .lista-itens-prontos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.9rem; margin-top: 0.85rem; }
 .card-item-pronto { background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-left: 4px solid var(--cor-secundaria); border-radius: 8px; padding: 0.9rem 1rem; font-size: 0.9rem; }
 
 /* ==================== 8. ESTOQUE E ITENS PRODUZIDOS ==================== */
-/* Cards de resumo numérico e linha expansível de histórico de entregas */
+/* Cartões superiores de resumo numérico (KPIs) */
 .resumo-estoque-produzidos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
 .card-resumo-estoque { background: #fff; border: 1px solid var(--cor-borda); border-top: 4px solid var(--cor-secundaria); border-radius: 10px; padding: 1rem 1.2rem; box-shadow: var(--sombra); }
 .card-resumo-estoque span { display: block; font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem; }
 .card-resumo-estoque strong { font-size: 1.6rem; color: var(--cor-primaria); }
 
+/* Botão e linha expansível de histórico de entradas/saídas dentro da tabela */
 .btn-detalhes-entrega { padding: 0.4rem 0.75rem; border-radius: 6px; border: 1px solid var(--cor-primaria); background: #fff; color: var(--cor-primaria); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: 0.2s; }
 .btn-detalhes-entrega:hover, .btn-detalhes-entrega.aberto { background: var(--cor-primaria); color: #fff; }
 
@@ -182,7 +205,7 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .lista-sub-entregas li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; background: #fff; padding: 0.55rem 0.8rem; border-radius: 6px; border: 1px solid var(--cor-borda); }
 
 /* ==================== 9. MODAIS, TOAST E RODAPÉ ==================== */
-/* Sobreposição escura de pop-ups, caixas de diálogo, notificação toast e rodapé */
+/* Fundo escuro semitransparente que centraliza janelas pop-up na tela */
 .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 2000; }
 .modal-caixa { background: #fff; width: 100%; max-width: 540px; border-radius: 12px; padding: 1.75rem; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); border: 1px solid var(--cor-borda); max-height: 88vh; overflow-y: auto; }
 .modal-caixa h3 { color: var(--cor-primaria); margin-bottom: 0.25rem; }
@@ -192,20 +215,23 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .lista-resumo-modal { margin-left: 1.25rem; font-size: 0.92rem; }
 .modal-acoes { display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
 
+/* Grade de botões de destino (Estoque, Vendas, Atacado, Full) no modal de conclusão */
 .grid-opcoes-destino { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin: 1rem 0; }
 .btn-opcao-destino { padding: 0.9rem 1rem; border-radius: 8px; border: 2px solid var(--cor-primaria); background: #fff; color: var(--cor-primaria); font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: 0.2s; }
 .btn-opcao-destino:hover { background: var(--cor-secundaria); border-color: var(--cor-secundaria); color: #fff; transform: translateY(-2px); }
 
+/* Alerta flutuante no canto inferior direito */
 .toast-sistema { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 3000; max-width: 380px; padding: 0.9rem 1.15rem; border-radius: 8px; font-weight: 600; font-size: 0.92rem; box-shadow: 0 12px 24px rgba(15, 23, 42, 0.25); background: var(--cor-primaria); color: #fff; border-left: 4px solid var(--cor-secundaria); }
 .toast-sistema.erro { border-left-color: var(--cor-alerta); }
 
+/* Rodapé institucional fixado ao final do conteúdo */
 .rodape { margin-top: auto; background: var(--cor-primaria); color: #cbd5e1; padding-top: 2.5rem; }
 .rodape-conteudo { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding-bottom: 2rem; }
 .rodape h3 { color: #fff; margin-bottom: 0.4rem; }
 .rodape-inferior { background: #090e1a; text-align: center; padding: 1rem; font-size: 0.85rem; }
 
 /* ==================== 9.1 VIABILIDADE, HISTÓRICO MP, BUSCA E SAÍDA ==================== */
-/* Painel de capacidade máxima e alerta de insumos na aba Produção */
+/* Painel dinâmico de capacidade máxima e alerta de insumos faltantes na aba Produção */
 .painel-viabilidade {
     background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda);
     border-left: 4px solid var(--cor-secundaria); border-radius: 8px;
@@ -214,7 +240,7 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .painel-viabilidade.alerta-insuficiente { border-left-color: var(--cor-alerta); background: #fef2f2; }
 .painel-viabilidade ul { margin: 0.45rem 0 0 1.2rem; }
 
-/* Cabeçalho e lista do histórico de entradas de Matéria-Prima */
+/* Cabeçalho e lista com rolagem do histórico de entradas de Matéria-Prima */
 .cabecalho-historico-mp { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.35rem; }
 .cabecalho-historico-mp h3 { margin-bottom: 0; }
 .btn-pequeno-borda { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
@@ -227,7 +253,7 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 }
 .item-historico-mp.estornado { border-left-color: var(--cor-alerta); opacity: 0.75; text-decoration: line-through; }
 
-/* Barra de busca, filtros e botão de saída na tabela de itens produzidos */
+/* Controles de busca, filtro de saldo e botão de Saída/Expedição */
 .barra-controles-consolidado { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 0.85rem; }
 .barra-controles-consolidado .titulo-bloco-concluidos { margin-bottom: 0; }
 .controles-filtro-consolidado { display: flex; gap: 0.6rem; flex-wrap: wrap; }
@@ -246,6 +272,7 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .btn-registrar-saida:hover:not(:disabled) { background: #b45309; }
 .btn-registrar-saida:disabled { opacity: 0.45; cursor: not-allowed; }
 
+/* Diferenciação visual entre entradas (verde) e saídas (âmbar) no histórico detalhado */
 .item-sub-saida { border-left: 3px solid #d97706 !important; }
 .item-sub-entrada { border-left: 3px solid var(--cor-secundaria) !important; }
 
@@ -274,7 +301,7 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .btn-excluir-receita:hover { background: var(--cor-alerta); color: #fff; }
 
 /* ==================== 10. RESPONSIVIDADE ==================== */
-/* Adapta a sidebar para topo colapsável e empilha colunas em telas menores */
+/* Em tablets e celulares (<= 850px), transforma a sidebar fixa em barra superior colapsável */
 @media (max-width: 850px) {
     :root { --largura-sidebar: 0px; }
     .sidebar-lateral { width: 100%; height: auto; position: sticky; padding: 0.75rem 1rem; }
@@ -286,6 +313,7 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
     .hero-conteudo, .grid-duas-colunas, .linha-entrada-mp { grid-template-columns: 1fr; }
 }
 
+/* Em celulares pequenos (<= 600px), empilha os campos de insumos e opções de destino */
 @media (max-width: 600px) {
     .linha-insumo-receita, .grid-opcoes-destino { grid-template-columns: 1fr; }
 }
