@@ -1,1052 +1,291 @@
-/* =========================================
-   VARIÁVEIS E RESET BÁSICO
-   ========================================= */
+/* ==================== 1. VARIÁVEIS E RESET ==================== */
+/* Paleta de cores, largura da sidebar e sombra padrão reutilizadas em todo o layout */
 :root {
-    --cor-primaria: #0f172a;      /* Azul marinho industrial */
-    --cor-secundaria: #10b981;    /* Verde esmeralda (Eco / Circuito) */
+    --cor-primaria: #0f172a;
+    --cor-secundaria: #10b981;
     --cor-secundaria-hover: #059669;
-    --cor-destaque: #10b981;
     --cor-fundo: #ffffff;
     --cor-fundo-alt: #f1f5f9;
     --cor-texto: #334155;
-    --cor-titulo: #0f172a;
     --cor-borda: #cbd5e1;
     --cor-alerta: #ef4444;
-    --cor-sucesso: #16a34a;
     --largura-sidebar: 240px;
     --sombra: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-*,
-*::before,
-*::after {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+/* Padronização de box-sizing e remoção de margens padrão do navegador */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var(--cor-texto); background: var(--cor-fundo); line-height: 1.6; }
 
-html {
-    scroll-behavior: smooth;
-}
+/* Classes utilitárias de centralização, visibilidade e espaçamento */
+.container { width: 90%; max-width: 1140px; margin: 0 auto; }
+.oculto { display: none !important; }
+.bloco-espacado { margin-top: 2rem; }
+.bloco-espacado-baixo { margin-bottom: 1.75rem; }
+.texto-vazio { color: #64748b; font-style: italic; padding: 0.75rem 0; }
 
-body {
-    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    color: var(--cor-texto);
-    background-color: var(--cor-fundo);
-    line-height: 1.6;
-}
-
-.container {
-    width: 90%;
-    max-width: 1140px;
-    margin: 0 auto;
-}
-
-/* ==========================================================================
-   BARRA LATERAL FIXA E NAVEGAÇÃO POR ABAS
-   ========================================================================== */
+/* ==================== 2. SIDEBAR E ABAS ==================== */
+/* Barra lateral fixa à esquerda em telas desktop */
 .sidebar-lateral {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: var(--largura-sidebar);
-    height: 100vh;
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 1.25rem 1rem;
-    z-index: 1000;
-    overflow-y: auto;
+    position: fixed; top: 0; left: 0; width: var(--largura-sidebar); height: 100vh;
+    background: var(--cor-primaria); color: #fff;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 1.25rem 1rem; z-index: 1000; overflow-y: auto;
     box-shadow: 2px 0 12px rgba(15, 23, 42, 0.25);
 }
 
-.sidebar-topo {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.sidebar-logo {
-    text-decoration: none;
-    color: #ffffff;
-    display: flex;
-    flex-direction: column;
-    line-height: 1.15;
-}
-
-.sidebar-logo span {
-    font-weight: 700;
-    font-size: 1.1rem;
-}
-
-.sidebar-logo small {
-    color: var(--cor-destaque);
-    font-size: 0.8rem;
-    font-weight: 600;
-}
-
-.sidebar-toggle {
-    display: none;
-    background: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    padding: 0.4rem 0.65rem;
-    font-size: 1.1rem;
-    cursor: pointer;
-}
-
-.sidebar-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    margin-top: 1.25rem;
-    flex: 1;
-}
-
-.sidebar-link {
-    text-decoration: none;
-    color: #cbd5e1;
-    padding: 0.7rem 0.85rem;
-    border-radius: 8px;
-    font-weight: 500;
-    font-size: 0.95rem;
-    transition: background-color 0.2s, color 0.2s, transform 0.15s;
-}
-
-.sidebar-link:hover,
-.sidebar-link.ativo {
-    background-color: rgba(16, 185, 129, 0.16);
-    color: #ffffff;
-    transform: translateX(3px);
-}
-
-.sidebar-rodape {
-    padding-top: 1rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.sidebar-btn-excel {
-    width: 100%;
-    text-align: center;
-    font-size: 0.9rem;
-}
-
-.conteudo-com-sidebar {
-    margin-left: var(--largura-sidebar);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
-/* Esconde seções inativas e mostra apenas a aba ativa */
-[data-secao] {
-    display: none;
-}
-
-[data-secao].aba-ativa {
-    display: block;
-    animation: fadeInAba 0.2s ease;
-}
-
-@keyframes fadeInAba {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* =========================================
-   BOTÕES
-   ========================================= */
-.btn {
-    display: inline-block;
-    padding: 0.75rem 1.4rem;
-    border-radius: 6px;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    border: none;
-    font-size: 0.95rem;
-    transition: all 0.25s ease;
-}
-
-.btn-primario {
-    background-color: var(--cor-secundaria);
-    color: #ffffff;
-}
-
-.btn-primario:hover {
-    background-color: var(--cor-secundaria-hover);
-    transform: translateY(-2px);
-}
-
-.hero-botoes .btn-exportar-excel {
-    cursor: pointer;
-}
-
-.btn-secundario {
-    background-color: transparent;
-    color: #ffffff;
-    border: 2px solid var(--cor-secundaria);
-}
-
-.btn-secundario:hover {
-    background-color: var(--cor-secundaria);
-    color: #ffffff;
-}
-
-.btn-secundario-escuro {
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-    border: 1px solid #475569;
-}
-
-.btn-secundario-escuro:hover {
-    background-color: #1e293b;
-    transform: translateY(-2px);
-}
-
-.btn-largura-total {
-    width: 100%;
-}
-
-.btn-pequeno {
-    padding: 0.4rem 0.8rem;
-    font-size: 0.85rem;
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-    border-radius: 4px;
-    border: none;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.btn-pequeno:hover {
-    background-color: var(--cor-secundaria);
-}
-
-/* =========================================
-   HERO (APRESENTAÇÃO PRINCIPAL)
-   ========================================= */
-.hero {
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-    color: #ffffff;
-    padding: 4.5rem 0;
-}
-
-.hero-conteudo {
-    display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 2.5rem;
-    align-items: center;
-}
-
-.badge {
-    display: inline-block;
-    background-color: rgba(16, 185, 129, 0.2);
-    color: var(--cor-secundaria);
-    padding: 0.3rem 0.8rem;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
-}
-
-.hero-texto h1 {
-    font-size: 2.3rem;
-    line-height: 1.2;
-    margin-bottom: 1rem;
-}
-
-.hero-texto p {
-    color: #cbd5e1;
-    margin-bottom: 1.8rem;
-    font-size: 1.05rem;
-}
-
-.hero-botoes {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-}
-
-.hero-imagem img {
-    width: 100%;
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-    border: 2px solid #334155;
-}
-
-/* =========================================
-   SEÇÕES GERAIS
-   ========================================= */
-.secao {
-    padding: 4rem 0;
-}
-
-.secao-cinza {
-    background-color: var(--cor-fundo-alt);
-}
-
-.titulo-secao {
-    font-size: 1.9rem;
-    color: var(--cor-titulo);
-    text-align: center;
-    margin-bottom: 0.4rem;
-}
-
-.subtitulo-secao {
-    text-align: center;
-    color: #64748b;
-    margin-bottom: 2.5rem;
-}
-
-/* =========================================
-   DUAS CAIXAS: NOVA MP E ENTRADA DE ESTOQUE
-   ========================================= */
-.grid-duas-caixas {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.8rem;
-    align-items: start;
-}
-
-.card-caixa {
-    background: #ffffff;
-    padding: 2rem;
-    border-radius: 10px;
-    border: 1px solid var(--cor-borda);
-    box-shadow: var(--sombra);
-}
-
-.card-caixa h3 {
-    color: var(--cor-primaria);
-    margin-bottom: 1.2rem;
-}
-
-.linha-entrada-mp {
-    display: grid;
-    grid-template-columns: 1.5fr 1fr;
-    gap: 1rem;
-    align-items: end;
-}
-
-/* =========================================
-   TABELA DE MATÉRIAS-PRIMAS
-   ========================================= */
-.filtros {
-    display: flex;
-    gap: 0.8rem;
-    margin-bottom: 1.2rem;
-}
-
-.btn-filtro {
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--cor-borda);
-    background: #ffffff;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.2s;
-}
-
-.btn-filtro.ativo,
-.btn-filtro:hover {
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-    border-color: var(--cor-primaria);
-}
-
-.tabela-responsiva {
-    overflow-x: auto;
-    background: #ffffff;
-    border-radius: 10px;
-    box-shadow: var(--sombra);
-}
-
-.tabela-estoque {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-}
-
-.tabela-estoque th,
-.tabela-estoque td {
-    padding: 1rem;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.tabela-estoque th {
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-}
-
-.status-badge {
-    padding: 0.25rem 0.6rem;
-    border-radius: 12px;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
-.status-ok {
-    background-color: #dcfce7;
-    color: #166534;
-}
-
-.status-baixo {
-    background-color: #fee2e2;
-    color: #991b1b;
-}
-
-/* =========================================
-   PRODUÇÃO, FORMULÁRIO E NOVA RECEITA
-   ========================================= */
-.grid-producao {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-}
-
-.card-formulario,
-.card-receita {
-    background: #ffffff;
-    padding: 2rem;
-    border-radius: 10px;
-    border: 1px solid var(--cor-borda);
-    box-shadow: var(--sombra);
-}
-
-.card-formulario h3,
-.card-receita h3 {
-    color: var(--cor-primaria);
-    margin-bottom: 1.2rem;
-}
-
-.campo-form {
-    margin-bottom: 1.2rem;
-}
-
-.campo-form label {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 0.4rem;
-}
-
-.campo-form input,
-.campo-form select {
-    width: 100%;
-    padding: 0.7rem;
-    border: 1px solid var(--cor-borda);
-    border-radius: 6px;
-    font-size: 1rem;
-}
-
-.campo-form input:focus,
-.campo-form select:focus {
-    outline: none;
-    border-color: var(--cor-secundaria);
-}
-
-.mensagem-alerta {
-    margin-top: 1rem;
-    padding: 0.9rem;
-    border-radius: 6px;
-    font-weight: 600;
-    font-size: 0.92rem;
-}
-
-.mensagem-alerta.oculto {
-    display: none;
-}
-
-.mensagem-alerta.sucesso {
-    background-color: #dcfce7;
-    color: #166534;
-    border: 1px solid #86efac;
-}
-
-.mensagem-alerta.erro {
-    background-color: #fee2e2;
-    color: #991b1b;
-    border: 1px solid #fca5a5;
-}
-
-.lista-insumos-receita {
-    margin: 1rem 0 1.5rem 1.2rem;
-    color: var(--cor-primaria);
-    font-weight: 500;
-}
-
-.historico-box {
-    background-color: var(--cor-fundo-alt);
-    padding: 1rem;
-    border-radius: 8px;
-}
-
-.historico-box h4 {
-    margin-bottom: 0.5rem;
-    font-size: 0.95rem;
-}
-
-.historico-box ul {
-    margin-left: 1.2rem;
-    font-size: 0.88rem;
-}
-
-.card-nova-receita {
-    background: #ffffff;
-    padding: 2rem;
-    border-radius: 10px;
-    border: 1px solid var(--cor-borda);
-    box-shadow: var(--sombra);
-    margin-top: 2rem;
-}
-
-.seletores-receita {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
-}
-
-.linha-insumo-receita {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 0.75rem;
-    align-items: center;
-}
-
-.linha-insumo-receita select,
-.linha-insumo-receita input {
-    padding: 0.65rem;
-    border: 1px solid var(--cor-borda);
-    border-radius: 6px;
-    font-size: 0.95rem;
-}
-
-/* ==========================================================================
-   ABA "EM PRODUÇÃO"
-   ========================================================================== */
-.lista-linhas-producao {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-    gap: 1rem;
-}
-
-.card-linha-producao {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-left: 5px solid var(--cor-destaque);
-    border-radius: 10px;
-    padding: 1rem;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-}
-
-.card-linha-producao.concluida {
-    border-left-color: #64748b;
-    opacity: 0.9;
-}
-
-.card-linha-topo {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-}
-
-.badge-linha-ativa {
-    background: #dcfce7;
-    color: #166534;
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-}
-
-.badge-linha-concluida {
-    background: #e2e8f0;
-    color: #334155;
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-}
-
-.card-linha-processos {
-    margin: 0.6rem 0 0.85rem 1.1rem;
-    font-size: 0.9rem;
-}
-
-.card-linha-etapa-atual {
-    background-color: var(--cor-fundo-alt);
-    border: 1px solid var(--cor-borda);
-    border-radius: 8px;
-    padding: 0.65rem 0.8rem;
-    margin: 0.65rem 0;
-    font-size: 0.92rem;
-}
-
-.card-linha-processos li.processo-concluido {
-    text-decoration: line-through;
-    color: #64748b;
-}
-
-.card-linha-processos li.processo-ativo {
-    font-weight: 700;
-    color: var(--cor-primaria);
-}
-
-.card-linha-acoes {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-top: 0.75rem;
-}
-
-.btn-voltar-etapa {
-    background-color: transparent;
-    color: var(--cor-primaria);
-    border: 1.5px solid var(--cor-primaria);
-    padding: 0.5rem 0.9rem;
-    font-size: 0.88rem;
-}
-
-.btn-voltar-etapa:hover:not(:disabled) {
-    background-color: var(--cor-fundo-alt);
-}
-
-.btn-avancar-etapa {
-    padding: 0.5rem 0.9rem;
-    font-size: 0.88rem;
-}
-
-.btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    transform: none;
-}
-
-/* ==========================================================================
-   ETAPAS DE RECEITA E POP-UPS (MODAIS)
-   ========================================================================== */
-.oculto {
-    display: none !important;
-}
-
-.rotulo-etapa {
-    display: block;
-    font-weight: 700;
-    color: var(--cor-primaria);
-    margin-bottom: 0.45rem;
-}
-
-.dica-etapa {
-    font-size: 0.88rem;
-    color: #64748b;
-    margin-bottom: 0.85rem;
-}
-
-.acoes-receita {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-top: 0.5rem;
-}
-
-.btn-borda-escura {
-    background-color: transparent;
-    color: var(--cor-primaria);
-    border: 2px solid var(--cor-primaria);
-}
-
-.btn-borda-escura:hover {
-    background-color: var(--cor-fundo-alt);
-}
-
-.input-processo-receita {
-    width: 100%;
-    padding: 0.7rem;
-    border: 1px solid var(--cor-borda);
-    border-radius: 6px;
-    font-size: 0.95rem;
-}
-
-.input-processo-receita:focus {
-    outline: none;
-    border-color: var(--cor-secundaria);
-}
-
-/* Janela Pop-up (Modal) */
-.modal-overlay {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(15, 23, 42, 0.65);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 2000;
-}
-
-.modal-caixa {
-    background-color: #ffffff;
-    color: var(--cor-texto);
-    width: 100%;
-    max-width: 540px;
-    border-radius: 12px;
-    padding: 1.75rem;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-    border: 1px solid var(--cor-borda);
-    max-height: 88vh;
-    overflow-y: auto;
-}
-
-.modal-caixa h3 {
-    color: var(--cor-primaria);
-    margin-bottom: 0.25rem;
-}
-
-.modal-subtitulo {
-    font-size: 0.9rem;
-    color: #64748b;
-    margin-bottom: 1.1rem;
-}
-
-.modal-bloco {
-    background-color: var(--cor-fundo-alt);
-    border-radius: 8px;
-    padding: 0.85rem 1rem;
-    margin-bottom: 0.85rem;
-}
-
-.modal-bloco strong {
-    color: var(--cor-primaria);
-    display: block;
-    margin-bottom: 0.35rem;
-}
-
-.lista-resumo-modal {
-    margin-left: 1.25rem;
-    font-size: 0.92rem;
-}
-
-.modal-acoes {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-top: 1.25rem;
-}
-
-/* ==========================================================================
-   POP-UP DE DESTINO E SUB-ABAS DE CONCLUÍDOS (ESTOQUE / VENDAS / ATACADO / FULL)
-   ========================================================================== */
-.grid-opcoes-destino {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-    margin: 1rem 0;
-}
-
-.btn-opcao-destino {
-    padding: 0.9rem 1rem;
-    border-radius: 8px;
-    border: 2px solid var(--cor-primaria);
-    background-color: #ffffff;
-    color: var(--cor-primaria);
-    font-weight: 700;
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-opcao-destino:hover {
-    background-color: var(--cor-secundaria);
-    border-color: var(--cor-secundaria);
-    color: #ffffff;
-    transform: translateY(-2px);
-}
-
-.sub-abas-concluidos {
-    display: flex;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.5rem;
-}
-
-.btn-sub-aba {
-    padding: 0.6rem 1.1rem;
-    border-radius: 8px;
-    border: 1.5px solid var(--cor-primaria);
-    background-color: #ffffff;
-    color: var(--cor-primaria);
-    font-weight: 700;
-    font-size: 0.92rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-sub-aba:hover,
-.btn-sub-aba.ativa {
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-}
-
-.painel-sub-aba {
-    background-color: #ffffff;
-    border: 1px solid var(--cor-borda);
-    border-radius: 10px;
-    padding: 1.5rem;
-    box-shadow: var(--sombra);
-}
-
-.sub-secao-destino {
-    margin-bottom: 1.75rem;
-}
-
-.sub-secao-destino:last-child {
-    margin-bottom: 0;
-}
-
-.sub-secao-destino h3 {
-    color: var(--cor-primaria);
-    margin-bottom: 0.35rem;
-}
-
-.lista-itens-prontos {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 0.9rem;
-    margin-top: 0.85rem;
-}
-
-.card-item-pronto {
-    background-color: var(--cor-fundo-alt);
-    border: 1px solid var(--cor-borda);
-    border-left: 4px solid var(--cor-secundaria);
-    border-radius: 8px;
-    padding: 0.9rem 1rem;
-    font-size: 0.9rem;
-}
-
-.badge-destino {
-    display: inline-block;
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-    margin-left: 0.35rem;
-}
-
-/* =========================================
-   NOTIFICAÇÃO GLOBAL (TOAST)
-   ========================================= */
-.toast-sistema {
-    position: fixed;
-    right: 1.25rem;
-    bottom: 1.25rem;
-    z-index: 3000;
-    max-width: 380px;
-    padding: 0.9rem 1.15rem;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 0.92rem;
-    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.25);
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-    border-left: 4px solid var(--cor-secundaria);
-}
-
-.toast-sistema.erro {
-    border-left-color: var(--cor-alerta);
-}
-
-/* =========================================
-   RODAPÉ
-   ========================================= */
-.rodape {
-    margin-top: auto;
-    background-color: var(--cor-primaria);
-    color: #cbd5e1;
-    padding-top: 2.5rem;
-}
-
-.rodape-conteudo {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    padding-bottom: 2rem;
-}
-
-.rodape h3 {
-    color: #ffffff;
-    margin-bottom: 0.4rem;
-}
-
-.rodape-inferior {
-    background-color: #090e1a;
-    text-align: center;
-    padding: 1rem;
-    font-size: 0.85rem;
-}
-
-/* =========================================
-   RESPONSIVIDADE (CELULARES E TABLETS)
-   ========================================= */
+/* Cabeçalho da barra lateral com marca e botão mobile */
+.sidebar-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.sidebar-logo { text-decoration: none; color: #fff; display: flex; flex-direction: column; line-height: 1.15; }
+.sidebar-logo span { font-weight: 700; font-size: 1.1rem; }
+.sidebar-logo small { color: var(--cor-secundaria); font-size: 0.8rem; font-weight: 600; }
+
+.sidebar-toggle { display: none; background: rgba(255, 255, 255, 0.1); color: #fff; border: none; border-radius: 6px; padding: 0.4rem 0.65rem; font-size: 1.1rem; cursor: pointer; }
+.sidebar-nav { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1.25rem; flex: 1; }
+.sidebar-link { text-decoration: none; color: #cbd5e1; padding: 0.7rem 0.85rem; border-radius: 8px; font-weight: 500; font-size: 0.95rem; transition: 0.2s; }
+.sidebar-link:hover, .sidebar-link.ativo { background: rgba(16, 185, 129, 0.16); color: #fff; transform: translateX(3px); }
+.sidebar-rodape { padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+
+/* Área principal deslocada pela largura da sidebar */
+.conteudo-com-sidebar { margin-left: var(--largura-sidebar); min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Controle de exibição das abas: oculta todas e mostra somente a .aba-ativa */
+[data-secao] { display: none; }
+[data-secao].aba-ativa { display: block; animation: fadeInAba 0.2s ease; }
+@keyframes fadeInAba { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ==================== 3. BOTÕES ==================== */
+/* Estilos base e variações de cor/contorno para botões */
+.btn { display: inline-block; padding: 0.75rem 1.4rem; border-radius: 6px; font-weight: 600; text-decoration: none; cursor: pointer; border: none; font-size: 0.95rem; transition: 0.25s; text-align: center; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn-largura-total { width: 100%; }
+
+.btn-primario { background: var(--cor-secundaria); color: #fff; }
+.btn-primario:hover:not(:disabled) { background: var(--cor-secundaria-hover); transform: translateY(-2px); }
+
+.btn-secundario { background: transparent; color: #fff; border: 2px solid var(--cor-secundaria); }
+.btn-secundario:hover { background: var(--cor-secundaria); }
+
+.btn-secundario-escuro { background: var(--cor-primaria); color: #fff; border: 1px solid #475569; }
+.btn-secundario-escuro:hover { background: #1e293b; transform: translateY(-2px); }
+
+.btn-borda-escura, .btn-voltar-etapa { background: transparent; color: var(--cor-primaria); border: 1.5px solid var(--cor-primaria); }
+.btn-borda-escura:hover, .btn-voltar-etapa:hover:not(:disabled) { background: var(--cor-fundo-alt); }
+
+.btn-voltar-etapa, .btn-avancar-etapa { padding: 0.5rem 0.9rem; font-size: 0.88rem; }
+
+/* ==================== 4. HERO E SEÇÕES ==================== */
+/* Banner inicial da aba Início e cabeçalhos padrão de cada seção */
+.hero { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 4.5rem 0; }
+.hero-conteudo { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 2.5rem; align-items: center; }
+.badge { display: inline-block; background: rgba(16, 185, 129, 0.2); color: var(--cor-secundaria); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600; margin-bottom: 1rem; }
+.hero-texto h1 { font-size: 2.3rem; line-height: 1.2; margin-bottom: 1rem; }
+.hero-texto p { color: #cbd5e1; margin-bottom: 1.8rem; font-size: 1.05rem; }
+.hero-botoes { display: flex; gap: 1rem; flex-wrap: wrap; }
+.hero-imagem img { width: 100%; border-radius: 12px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4); border: 2px solid #334155; }
+
+.secao { padding: 4rem 0; }
+.secao-cinza { background: var(--cor-fundo-alt); }
+.titulo-secao { font-size: 1.9rem; color: var(--cor-primaria); text-align: center; margin-bottom: 0.4rem; }
+.subtitulo-secao { text-align: center; color: #64748b; margin-bottom: 2.5rem; }
+.titulo-bloco-concluidos { color: var(--cor-primaria); font-size: 1.2rem; margin-bottom: 0.85rem; }
+
+/* ==================== 5. CARDS, FORMULÁRIOS E ALERTAS ==================== */
+/* Estruturas de grade, cartões brancos, inputs e caixas de feedback */
+.grid-duas-colunas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.8rem; align-items: start; }
+.card { background: #fff; padding: 2rem; border-radius: 10px; border: 1px solid var(--cor-borda); box-shadow: var(--sombra); }
+.card h3 { color: var(--cor-primaria); margin-bottom: 1.2rem; }
+
+.linha-entrada-mp { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1rem; align-items: end; }
+.campo-form { margin-bottom: 1.2rem; }
+.campo-form label, .rotulo-etapa { display: block; font-weight: 600; margin-bottom: 0.4rem; color: var(--cor-primaria); }
+.dica-etapa { font-size: 0.88rem; color: #64748b; margin-bottom: 0.85rem; }
+
+.campo-form input, .campo-form select, .linha-insumo-receita select, .linha-insumo-receita input, .input-processo-receita {
+    width: 100%; padding: 0.7rem; border: 1px solid var(--cor-borda); border-radius: 6px; font-size: 0.98rem;
+}
+.campo-form input:focus, .campo-form select:focus, .input-processo-receita:focus { outline: none; border-color: var(--cor-secundaria); }
+
+.mensagem-alerta { margin-top: 1rem; padding: 0.9rem; border-radius: 6px; font-weight: 600; font-size: 0.92rem; }
+.mensagem-alerta.sucesso { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.mensagem-alerta.erro { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+/* Listas de receita técnica, histórico recente e seletores dinâmicos */
+.lista-insumos-receita { margin: 1rem 0 1.5rem 1.2rem; color: var(--cor-primaria); font-weight: 500; }
+.historico-box { background: var(--cor-fundo-alt); padding: 1rem; border-radius: 8px; }
+.historico-box h4 { margin-bottom: 0.5rem; font-size: 0.95rem; }
+.historico-box ul { margin-left: 1.2rem; font-size: 0.88rem; }
+
+.seletores-receita { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; }
+.linha-insumo-receita { display: grid; grid-template-columns: 2fr 1fr; gap: 0.75rem; align-items: center; }
+.acoes-receita { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+
+/* ==================== 6. TABELAS E FILTROS ==================== */
+/* Barra de filtros e estilização das tabelas responsivas */
+.filtros, .sub-abas-concluidos { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 1.3rem; }
+.btn-filtro, .btn-sub-aba {
+    padding: 0.55rem 1rem; border: 1.5px solid var(--cor-borda); background: #fff;
+    border-radius: 6px; cursor: pointer; font-weight: 600; color: var(--cor-primaria); transition: 0.2s;
+}
+.btn-sub-aba { border-color: var(--cor-primaria); }
+.btn-filtro.ativo, .btn-filtro:hover, .btn-sub-aba.ativa, .btn-sub-aba:hover {
+    background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria);
+}
+
+.tabela-responsiva { overflow-x: auto; background: #fff; border-radius: 10px; box-shadow: var(--sombra); }
+.tabela-estoque { width: 100%; border-collapse: collapse; text-align: left; }
+.tabela-estoque th, .tabela-estoque td { padding: 1rem; border-bottom: 1px solid #e2e8f0; }
+.tabela-estoque th { background: var(--cor-primaria); color: #fff; }
+
+/* Selos de status de estoque normal ou crítico */
+.status-badge { padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+.status-ok { background: #dcfce7; color: #166534; }
+.status-baixo { background: #fee2e2; color: #991b1b; }
+
+/* ==================== 7. LINHAS EM PRODUÇÃO E CONCLUÍDOS ==================== */
+/* Cards das linhas ativas, progresso visual das etapas e itens concluídos */
+.lista-linhas-producao { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1rem; }
+.card-linha-producao { background: #fff; border: 1px solid var(--cor-borda); border-left: 5px solid var(--cor-secundaria); border-radius: 10px; padding: 1rem; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
+.card-linha-producao.concluida { border-left-color: #64748b; opacity: 0.92; }
+.card-linha-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+
+.badge-linha-ativa, .badge-linha-concluida, .badge-destino { font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; display: inline-block; }
+.badge-linha-ativa { background: #dcfce7; color: #166534; }
+.badge-linha-concluida { background: #e2e8f0; color: #334155; }
+.badge-destino { background: var(--cor-primaria); color: #fff; margin-left: 0.35rem; }
+
+.card-linha-etapa-atual { background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-radius: 8px; padding: 0.65rem 0.8rem; margin: 0.65rem 0; font-size: 0.92rem; }
+.card-linha-processos { margin: 0.6rem 0 0.85rem 1.1rem; font-size: 0.9rem; }
+.card-linha-processos li.processo-concluido { text-decoration: line-through; color: #64748b; }
+.card-linha-processos li.processo-ativo { font-weight: 700; color: var(--cor-primaria); }
+.card-linha-acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+
+.sub-secao-destino { margin-bottom: 1.75rem; }
+.sub-secao-destino:last-child { margin-bottom: 0; }
+.lista-itens-prontos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.9rem; margin-top: 0.85rem; }
+.card-item-pronto { background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-left: 4px solid var(--cor-secundaria); border-radius: 8px; padding: 0.9rem 1rem; font-size: 0.9rem; }
+
+/* ==================== 8. ESTOQUE E ITENS PRODUZIDOS ==================== */
+/* Cards de resumo numérico e linha expansível de histórico de entregas */
+.resumo-estoque-produzidos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
+.card-resumo-estoque { background: #fff; border: 1px solid var(--cor-borda); border-top: 4px solid var(--cor-secundaria); border-radius: 10px; padding: 1rem 1.2rem; box-shadow: var(--sombra); }
+.card-resumo-estoque span { display: block; font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem; }
+.card-resumo-estoque strong { font-size: 1.6rem; color: var(--cor-primaria); }
+
+.btn-detalhes-entrega { padding: 0.4rem 0.75rem; border-radius: 6px; border: 1px solid var(--cor-primaria); background: #fff; color: var(--cor-primaria); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: 0.2s; }
+.btn-detalhes-entrega:hover, .btn-detalhes-entrega.aberto { background: var(--cor-primaria); color: #fff; }
+
+.linha-detalhes-entregas td { background: var(--cor-fundo-alt); padding: 0.9rem 1.2rem; }
+.sub-painel-entregas h4 { color: var(--cor-primaria); font-size: 0.95rem; margin-bottom: 0.5rem; }
+.lista-sub-entregas { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem; }
+.lista-sub-entregas li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; background: #fff; padding: 0.55rem 0.8rem; border-radius: 6px; border: 1px solid var(--cor-borda); }
+
+/* ==================== 9. MODAIS, TOAST E RODAPÉ ==================== */
+/* Sobreposição escura de pop-ups, caixas de diálogo, notificação toast e rodapé */
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 2000; }
+.modal-caixa { background: #fff; width: 100%; max-width: 540px; border-radius: 12px; padding: 1.75rem; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); border: 1px solid var(--cor-borda); max-height: 88vh; overflow-y: auto; }
+.modal-caixa h3 { color: var(--cor-primaria); margin-bottom: 0.25rem; }
+.modal-subtitulo { font-size: 0.9rem; color: #64748b; margin-bottom: 1.1rem; }
+.modal-bloco { background: var(--cor-fundo-alt); border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 0.85rem; }
+.modal-bloco strong { color: var(--cor-primaria); display: block; margin-bottom: 0.35rem; }
+.lista-resumo-modal { margin-left: 1.25rem; font-size: 0.92rem; }
+.modal-acoes { display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+
+.grid-opcoes-destino { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin: 1rem 0; }
+.btn-opcao-destino { padding: 0.9rem 1rem; border-radius: 8px; border: 2px solid var(--cor-primaria); background: #fff; color: var(--cor-primaria); font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: 0.2s; }
+.btn-opcao-destino:hover { background: var(--cor-secundaria); border-color: var(--cor-secundaria); color: #fff; transform: translateY(-2px); }
+
+.toast-sistema { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 3000; max-width: 380px; padding: 0.9rem 1.15rem; border-radius: 8px; font-weight: 600; font-size: 0.92rem; box-shadow: 0 12px 24px rgba(15, 23, 42, 0.25); background: var(--cor-primaria); color: #fff; border-left: 4px solid var(--cor-secundaria); }
+.toast-sistema.erro { border-left-color: var(--cor-alerta); }
+
+.rodape { margin-top: auto; background: var(--cor-primaria); color: #cbd5e1; padding-top: 2.5rem; }
+.rodape-conteudo { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding-bottom: 2rem; }
+.rodape h3 { color: #fff; margin-bottom: 0.4rem; }
+.rodape-inferior { background: #090e1a; text-align: center; padding: 1rem; font-size: 0.85rem; }
+
+/* ==================== 9.1 VIABILIDADE, HISTÓRICO MP, BUSCA E SAÍDA ==================== */
+/* Painel de capacidade máxima e alerta de insumos na aba Produção */
+.painel-viabilidade {
+    background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda);
+    border-left: 4px solid var(--cor-secundaria); border-radius: 8px;
+    padding: 0.85rem 1rem; margin-bottom: 1.25rem; font-size: 0.9rem;
+}
+.painel-viabilidade.alerta-insuficiente { border-left-color: var(--cor-alerta); background: #fef2f2; }
+.painel-viabilidade ul { margin: 0.45rem 0 0 1.2rem; }
+
+/* Cabeçalho e lista do histórico de entradas de Matéria-Prima */
+.cabecalho-historico-mp { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.35rem; }
+.cabecalho-historico-mp h3 { margin-bottom: 0; }
+.btn-pequeno-borda { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+
+.lista-historico-mp { display: flex; flex-direction: column; gap: 0.5rem; max-height: 240px; overflow-y: auto; }
+.item-historico-mp {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+    padding: 0.55rem 0.85rem; background: var(--cor-fundo-alt); border-radius: 6px;
+    border-left: 3px solid var(--cor-secundaria); font-size: 0.88rem;
+}
+.item-historico-mp.estornado { border-left-color: var(--cor-alerta); opacity: 0.75; text-decoration: line-through; }
+
+/* Barra de busca, filtros e botão de saída na tabela de itens produzidos */
+.barra-controles-consolidado { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 0.85rem; }
+.barra-controles-consolidado .titulo-bloco-concluidos { margin-bottom: 0; }
+.controles-filtro-consolidado { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+.input-busca-estoque, .select-filtro-estoque {
+    padding: 0.55rem 0.85rem; border: 1px solid var(--cor-borda); border-radius: 6px;
+    font-size: 0.92rem; background: #fff;
+}
+.input-busca-estoque:focus, .select-filtro-estoque:focus { outline: none; border-color: var(--cor-secundaria); }
+
+.acoes-linha-consolidada { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.btn-registrar-saida {
+    padding: 0.4rem 0.75rem; font-size: 0.84rem; background: #d97706; color: #fff;
+    border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s;
+}
+.btn-registrar-saida:hover:not(:disabled) { background: #b45309; }
+.btn-registrar-saida:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.item-sub-saida { border-left: 3px solid #d97706 !important; }
+.item-sub-entrada { border-left: 3px solid var(--cor-secundaria) !important; }
+
+/* ==================== 9.2 GERENCIAMENTO DE RECEITAS (EDITAR / EXCLUIR) ==================== */
+.lista-receitas-gerenciar { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.card-receita-item {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem;
+    background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda);
+    border-left: 4px solid var(--cor-primaria); border-radius: 8px; padding: 0.9rem 1.1rem;
+}
+
+.info-receita-item strong { color: var(--cor-primaria); font-size: 1rem; display: block; margin-bottom: 0.2rem; }
+.info-receita-item small { color: #64748b; display: block; }
+
+.acoes-receita-item { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.btn-editar-receita, .btn-excluir-receita {
+    padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem;
+    border: none; cursor: pointer; transition: 0.2s;
+}
+
+.btn-editar-receita { background: var(--cor-primaria); color: #fff; }
+.btn-editar-receita:hover { background: #1e293b; }
+
+.btn-excluir-receita { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.btn-excluir-receita:hover { background: var(--cor-alerta); color: #fff; }
+
+/* ==================== 10. RESPONSIVIDADE ==================== */
+/* Adapta a sidebar para topo colapsável e empilha colunas em telas menores */
 @media (max-width: 850px) {
-    :root {
-        --largura-sidebar: 0px;
-    }
-
-    .sidebar-lateral {
-        width: 100%;
-        height: auto;
-        position: sticky;
-        top: 0;
-        padding: 0.75rem 1rem;
-    }
-
-    .sidebar-topo {
-        padding-bottom: 0;
-        border-bottom: none;
-    }
-
-    .sidebar-toggle {
-        display: inline-block;
-    }
-
-    .sidebar-nav,
-    .sidebar-rodape {
-        display: none;
-    }
-
-    .sidebar-lateral.menu-aberto .sidebar-nav,
-    .sidebar-lateral.menu-aberto .sidebar-rodape {
-        display: flex;
-        margin-top: 0.75rem;
-    }
-
-    .conteudo-com-sidebar {
-        margin-left: 0;
-    }
-
-    .hero-conteudo,
-    .grid-duas-caixas,
-    .linha-entrada-mp,
-    .grid-producao {
-        grid-template-columns: 1fr;
-    }
+    :root { --largura-sidebar: 0px; }
+    .sidebar-lateral { width: 100%; height: auto; position: sticky; padding: 0.75rem 1rem; }
+    .sidebar-topo { padding-bottom: 0; border-bottom: none; }
+    .sidebar-toggle { display: inline-block; }
+    .sidebar-nav, .sidebar-rodape { display: none; }
+    .sidebar-lateral.menu-aberto .sidebar-nav, .sidebar-lateral.menu-aberto .sidebar-rodape { display: flex; margin-top: 0.75rem; }
+    .conteudo-com-sidebar { margin-left: 0; }
+    .hero-conteudo, .grid-duas-colunas, .linha-entrada-mp { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {
-    .linha-insumo-receita,
-    .grid-opcoes-destino {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* ==========================================================================
-   ABA "ESTOQUE E ITENS PRODUZIDOS" (VISÃO AMPLIADA)
-   ========================================================================== */
-.resumo-estoque-produzidos {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 1rem;
-    margin-bottom: 1.75rem;
-}
-
-.card-resumo-estoque {
-    background-color: #ffffff;
-    border: 1px solid var(--cor-borda);
-    border-top: 4px solid var(--cor-secundaria);
-    border-radius: 10px;
-    padding: 1rem 1.2rem;
-    box-shadow: var(--sombra);
-}
-
-.card-resumo-estoque span {
-    display: block;
-    font-size: 0.85rem;
-    color: #64748b;
-    font-weight: 600;
-}
-
-.card-resumo-estoque strong {
-    font-size: 1.5rem;
-    color: var(--cor-primaria);
-}
-
-/* ==========================================================================
-   ITENS CONSOLIDADOS E SUB-DETALHAMENTO DE ENTREGAS EM "ESTOQUE E ITENS PRODUZIDOS"
-   ========================================================================== */
-.btn-detalhes-entrega {
-    padding: 0.4rem 0.75rem;
-    font-size: 0.84rem;
-    background-color: var(--cor-primaria);
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
-.btn-detalhes-entrega:hover,
-.btn-detalhes-entrega.aberto {
-    background-color: var(--cor-secundaria);
-}
-
-.linha-detalhes-entregas td {
-    background-color: var(--cor-fundo-alt);
-    padding: 1rem 1.25rem;
-}
-
-.sub-painel-entregas {
-    background-color: #ffffff;
-    border: 1px solid var(--cor-borda);
-    border-left: 4px solid var(--cor-secundaria);
-    border-radius: 8px;
-    padding: 0.9rem 1rem;
-}
-
-.sub-painel-entregas h4 {
-    color: var(--cor-primaria);
-    margin-bottom: 0.6rem;
-    font-size: 0.95rem;
-}
-
-.lista-sub-entregas {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    font-size: 0.88rem;
-}
-
-.lista-sub-entregas li {
-    padding: 0.45rem 0.7rem;
-    background-color: var(--cor-fundo-alt);
-    border-radius: 6px;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.bloco-tabela-consolidada {
-    margin-bottom: 2rem;
+    .linha-insumo-receita, .grid-opcoes-destino { grid-template-columns: 1fr; }
 }
