@@ -1,10 +1,8 @@
 /* ==================== 1. DADOS INICIAIS E ESTADO ==================== */
-// Chave utilizada no localStorage para persistir todos os dados no navegador do usuário
 const CHAVE_STORAGE = "ecoferro_eletronica_dados_v1";
-// Equivalente a 7 dias em milissegundos para filtrar os itens exibidos em "Prontos"
+const CHAVE_TEMA = "ecoferro_tema_escuro";
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 
-// Roteiro padrão aplicado caso alguma receita não tenha processos próprios cadastrados
 const PROCESSOS_PADRAO = [
     "Separação de componentes (Almoxarifado)",
     "Corte, decapagem e preparação de fios",
@@ -15,7 +13,6 @@ const PROCESSOS_PADRAO = [
     "Acabamento, etiquetagem e embalagem"
 ];
 
-// Lista inicial de matérias-primas e saldos padrão (sobrescrita se houver dados no localStorage)
 let materiasPrimas = [
     { id: "led", codigo: "L-001", nome: "Led", quantidade: 4000, minimo: 2000 },
     { id: "resistor_270r", codigo: "LP-001", nome: "Resistor 270R", quantidade: 5000, minimo: 2000 },
@@ -25,7 +22,6 @@ let materiasPrimas = [
     { id: "fio_preto", codigo: "LP-003", nome: "Fio Preto Luz de placa", quantidade: 2000, minimo: 600 }
 ];
 
-// Dicionário de receitas técnicas: mapeia chave -> { nome, consumo por unidade, lista de processos }
 const receitasProducao = {
     luz_de_placa: {
         nome: "Conjunto Luz de Placa",
@@ -41,49 +37,44 @@ const receitasProducao = {
     }
 };
 
-// Estados em memória da aplicação
-let filtroAtual = "todos";               // Filtro ativo na tabela de estoque de matérias-primas
-let linhasEmProducao = [];               // Lotes atualmente em andamento na linha de montagem
-let linhasConcluidas = [];               // Histórico completo de lotes finalizados
-let itensProntosSemana = [];             // Entregas concluídas nos últimos 7 dias
-let historicoProducaoLista = [];         // Log textual exibido na aba Produção
-let saidasEstoqueProduzido = [];         // Registros de retiradas/expedições do destino Estoque
-let historicoEntradasMP = [];            // Registros de entradas de matéria-prima (permite estorno)
-let produtoPendenteSaida = null;         // Guarda o produto selecionado ao abrir o modal de saída
-let linhaPendenteDestinoId = null;       // Guarda o ID da linha prestes a ser concluída
-let receitaPendenteConfirmacao = null;   // Guarda os dados da receita antes da confirmação no modal
-let chaveReceitaEmEdicao = null;         // Define se o formulário de receita está criando (null) ou editando (string)
-let subAbaDestinoAtiva = "Estoque";      // Sub-aba selecionada em "Concluídos"
-let toastTimeoutId = null;               // Controla o temporizador da notificação flutuante
-const produtosEstoqueExpandidos = new Set(); // Armazena quais produtos estão com o histórico aberto na tabela
+// Coleções persistidas e ponteiros de estado dos modais
+let filtroAtual = "todos";
+let linhasEmProducao = [];
+let linhasConcluidas = [];
+let itensProntosSemana = [];
+let historicoProducaoLista = [];
+let saidasEstoqueProduzido = [];
+let historicoEntradasMP = [];
+let produtoPendenteSaida = null;
+let linhaPendenteDestinoId = null;
+let receitaPendenteConfirmacao = null;
+let chaveReceitaEmEdicao = null;
+let mpIdEmEdicao = null;
+let mpIdParaAjuste = null;
+let subAbaDestinoAtiva = "Estoque";
+let toastTimeoutId = null;
+const produtosEstoqueExpandidos = new Set();
 
 /* ==================== 2. UTILITÁRIOS E PERSISTÊNCIA ==================== */
-// Atalhos para selecionar elementos únicos (por ID) ou múltiplos (por seletor CSS)
 const $ = (id) => document.getElementById(id);
 const $$ = (sel, root = document) => root.querySelectorAll(sel);
 
-// Escapa caracteres especiais para evitar falhas de renderização ou XSS no HTML e no XML do Excel
+// Escapa caracteres especiais para evitar XSS e erros em XML do Excel
 const escaparHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const escaparXml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
-
-// Remove acentos e espaços para gerar chaves internas limpas (ex.: "Placa LP" -> "placa_lp")
 const normalizarChave = (txt) => String(txt ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-// Gera identificadores únicos combinando prefixo, timestamp e caracteres aleatórios
 const gerarId = (prefixo) => `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-// Retorna o próximo número sequencial de linha (ex.: Linha #1, Linha #2...)
 function obterProximoNumeroLinha() {
     return [...linhasEmProducao, ...linhasConcluidas].reduce((max, i) => Math.max(max, Number(i.numeroLinha) || 0), 0) + 1;
 }
 
-// Exibe mensagens de sucesso ou erro dentro de um elemento de alerta de formulário
 function exibirAlerta(el, texto, tipo) {
     if (!el) return;
     el.textContent = texto;
     el.className = `mensagem-alerta ${tipo}`;
 }
 
-// Exibe uma notificação temporária (toast) por 4 segundos no canto inferior direito
 function exibirToast(texto, tipo = "sucesso") {
     const toast = $("toast-sistema");
     if (!toast) return;
@@ -93,7 +84,6 @@ function exibirToast(texto, tipo = "sucesso") {
     toastTimeoutId = setTimeout(() => toast.classList.add("oculto"), 4000);
 }
 
-// Serializa e grava todo o estado atual no localStorage
 function salvarEstado() {
     try {
         localStorage.setItem(CHAVE_STORAGE, JSON.stringify({
@@ -105,7 +95,6 @@ function salvarEstado() {
     }
 }
 
-// Lê os dados salvos no localStorage ao inicializar a página e restaura as variáveis em memória
 function carregarEstado() {
     const salvo = localStorage.getItem(CHAVE_STORAGE);
     if (!salvo) return;
@@ -127,17 +116,17 @@ function carregarEstado() {
     }
 }
 
-// Atualiza simultaneamente todas as áreas da interface que exibem saldos de matérias-primas
+// Re-renderiza todos os componentes dependentes do saldo de matérias-primas
 function atualizarTelasInsumos() {
     renderizarTabelaInsumos();
     atualizarSelectEntradaMP();
     repopularSeletoresReceita();
+    atualizarViabilidadeProducao();
     const selectProd = $("produto-select");
     if (selectProd?.value) selectProd.dispatchEvent(new Event("change"));
 }
 
-/* ==================== 3. NAVEGAÇÃO POR ABAS E MODAIS ==================== */
-// Alterna a aba visível e marca o link correspondente na barra lateral
+/* ==================== 3. NAVEGAÇÃO, MODAIS E TEMA ==================== */
 function abrirAba(nomeAba) {
     if (!nomeAba) return;
     $$("[data-secao]").forEach((s) => s.classList.toggle("aba-ativa", s.dataset.secao === nomeAba));
@@ -146,54 +135,50 @@ function abrirAba(nomeAba) {
     window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-// Fecha todos os modais abertos e reseta variáveis temporárias de confirmação
-let mpIdEmEdicao = null;
-
 function fecharModais() {
     receitaPendenteConfirmacao = null;
     linhaPendenteDestinoId = null;
     produtoPendenteSaida = null;
     mpIdEmEdicao = null;
-    $("modal-detalhes-mp")?.classList.add("oculto");
-    $("modal-saida-estoque-produzido")?.classList.add("oculto");
-    $("modal-confirmar-receita")?.classList.add("oculto");
-    $("modal-destino-conclusao")?.classList.add("oculto");
+    mpIdParaAjuste = null;
+    $$(".modal-overlay").forEach((m) => m.classList.add("oculto"));
 }
 
-// Abre ou recolhe o menu hambúrguer em telas mobile
 $("menu-toggle")?.addEventListener("click", () => $("sidebar-lateral")?.classList.toggle("menu-aberto"));
-
-// Intercepta cliques em links/botões com atributo data-aba para navegar sem recarregar
-$$("[data-aba]").forEach((el) => {
-    el.addEventListener("click", (e) => {
-        e.preventDefault();
-        abrirAba(el.dataset.aba);
-    });
-});
-
-// Fecha modais ao clicar no fundo escuro (overlay) ou ao pressionar a tecla ESC
-[$("modal-confirmar-receita"), $("modal-destino-conclusao"), $("modal-saida-estoque-produzido"), $("modal-detalhes-mp")].forEach((modal) => {
-    modal?.addEventListener("click", (e) => { if (e.target === modal) fecharModais(); });
-});
+$$("[data-aba]").forEach((el) => el.addEventListener("click", (e) => { e.preventDefault(); abrirAba(el.dataset.aba); }));
+$$(".modal-overlay").forEach((modal) => modal.addEventListener("click", (e) => { if (e.target === modal) fecharModais(); }));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharModais(); });
 
-/* ==================== 4. MATÉRIAS-PRIMAS (CADASTRO, ENTRADA E TABELA) ==================== */
-// Monta as linhas da tabela de estoque de matérias-primas aplicando o filtro ("todos" ou "baixo")
+function aplicarTema(escuro) {
+    document.body.classList.toggle("tema-escuro", escuro);
+    const btnTema = $("btn-alternar-tema");
+    if (btnTema) btnTema.textContent = escuro ? "☀️ Modo Claro" : "🌙 Modo Escuro";
+}
+
+$("btn-alternar-tema")?.addEventListener("click", () => {
+    const ativarEscuro = !document.body.classList.contains("tema-escuro");
+    localStorage.setItem(CHAVE_TEMA, ativarEscuro ? "1" : "0");
+    aplicarTema(ativarEscuro);
+});
+aplicarTema(localStorage.getItem(CHAVE_TEMA) === "1");
+
+/* ==================== 4. MATÉRIAS-PRIMAS (ESTOQUE, ZOOM E AJUSTE) ==================== */
 function renderizarTabelaInsumos() {
     const corpo = $("tabela-insumos-corpo");
     if (!corpo) return;
 
     const lista = materiasPrimas.filter((i) => filtroAtual !== "baixo" || i.quantidade <= i.minimo);
     if (!lista.length) {
-        corpo.innerHTML = `<tr><td colspan="6" style="text-align:center;">Nenhum insumo com estoque crítico no momento.</td></tr>`;
+        corpo.innerHTML = `<tr><td colspan="7" style="text-align:center;">Nenhum insumo com estoque crítico no momento.</td></tr>`;
         return;
     }
 
     corpo.innerHTML = lista.map((item) => {
         const baixo = item.quantidade <= item.minimo;
+        const idEsc = escaparHtml(item.id);
         const celulaImagem = item.imagem
-            ? `<img src="${escaparHtml(item.imagem)}" alt="${escaparHtml(item.nome)}" class="miniatura-mp" data-mp-foto-id="${escaparHtml(item.id)}" title="Clique para alterar a foto">`
-            : `<div class="sem-imagem-mp" data-mp-foto-id="${escaparHtml(item.id)}" title="Clique para adicionar foto">📷</div>`;
+            ? `<img src="${escaparHtml(item.imagem)}" alt="${escaparHtml(item.nome)}" class="miniatura-mp" data-mp-foto-id="${idEsc}" title="Clique para ampliar ou editar">`
+            : `<div class="sem-imagem-mp" data-mp-foto-id="${idEsc}" title="Clique para adicionar foto ou editar">📷</div>`;
 
         return `
             <tr>
@@ -203,18 +188,28 @@ function renderizarTabelaInsumos() {
                 <td><strong>${Number(item.quantidade)}</strong> un/g</td>
                 <td>${Number(item.minimo)}</td>
                 <td><span class="status-badge ${baixo ? "status-baixo" : "status-ok"}">${baixo ? "⚠️ Repor Estoque" : "✅ Normal"}</span></td>
+                <td><button type="button" class="btn-ajustar-mp" data-mp-ajustar-id="${idEsc}">⚖️ Ajustar</button></td>
             </tr>`;
     }).join("");
 }
 
-// 2. Adicione este bloco logo abaixo de renderizarTabelaInsumos() no script.js:
-let mpIdParaFoto = null;
-
-// Abre o modal de zoom e edição rápida ao clicar na miniatura ou no ícone 📷
+// Delegação única na tabela de insumos (abre modal de foto/edição ou modal de ajuste físico)
 $("tabela-insumos-corpo")?.addEventListener("click", (e) => {
+    const btnAjuste = e.target.closest("[data-mp-ajustar-id]");
+    if (btnAjuste) {
+        const insumo = materiasPrimas.find((m) => m.id === btnAjuste.dataset.mpAjustarId);
+        if (!insumo) return;
+        mpIdParaAjuste = insumo.id;
+        $("descricao-modal-ajuste-mp").textContent = `${insumo.codigo} — ${insumo.nome} | Saldo atual no sistema: ${insumo.quantidade} un/g`;
+        $("novo-saldo-ajuste-mp").value = String(insumo.quantidade);
+        $("motivo-ajuste-mp").selectedIndex = 0;
+        $("responsavel-ajuste-mp").value = "";
+        $("modal-ajuste-inventario-mp").classList.remove("oculto");
+        return;
+    }
+
     const alvoFoto = e.target.closest("[data-mp-foto-id]");
     if (!alvoFoto) return;
-
     const insumo = materiasPrimas.find((m) => m.id === alvoFoto.dataset.mpFotoId);
     if (!insumo) return;
 
@@ -225,42 +220,26 @@ $("tabela-insumos-corpo")?.addEventListener("click", (e) => {
     $("editar-mp-minimo").value = insumo.minimo;
     $("editar-mp-imagem").value = "";
 
-    const imgEl = $("img-ampliada-mp");
-    const semFotoEl = $("sem-foto-ampliada-mp");
-    const btnRemoverFoto = $("btn-remover-foto-mp");
-
-    if (insumo.imagem) {
-        imgEl.src = insumo.imagem;
-        imgEl.classList.remove("oculto");
-        semFotoEl.classList.add("oculto");
-        btnRemoverFoto.classList.remove("oculto");
-    } else {
-        imgEl.src = "";
-        imgEl.classList.add("oculto");
-        semFotoEl.classList.remove("oculto");
-        btnRemoverFoto.classList.add("oculto");
-    }
-
+    const temFoto = Boolean(insumo.imagem);
+    $("img-ampliada-mp").src = temFoto ? insumo.imagem : "";
+    $("img-ampliada-mp").classList.toggle("oculto", !temFoto);
+    $("sem-foto-ampliada-mp").classList.toggle("oculto", temFoto);
+    $("btn-remover-foto-mp").classList.toggle("oculto", !temFoto);
     $("modal-detalhes-mp").classList.remove("oculto");
 });
 
-// Pré-visualiza imediatamente a nova imagem escolhida antes mesmo de clicar em Salvar
+// Controles do Modal 4 (Zoom / Edição de MP)
 $("editar-mp-imagem")?.addEventListener("change", async (e) => {
-    const arquivo = e.target.files?.[0];
-    if (!arquivo) return;
-    const base64 = await processarImagemMP(arquivo);
+    const base64 = await processarImagemMP(e.target.files?.[0]);
     if (!base64) return;
-
     $("img-ampliada-mp").src = base64;
     $("img-ampliada-mp").classList.remove("oculto");
     $("sem-foto-ampliada-mp").classList.add("oculto");
 });
 
-// Remove a foto atual do componente
 $("btn-remover-foto-mp")?.addEventListener("click", () => {
     const insumo = materiasPrimas.find((m) => m.id === mpIdEmEdicao);
     if (!insumo) return;
-
     insumo.imagem = "";
     salvarEstado();
     renderizarTabelaInsumos();
@@ -270,7 +249,6 @@ $("btn-remover-foto-mp")?.addEventListener("click", () => {
 
 $("btn-cancelar-detalhes-mp")?.addEventListener("click", fecharModais);
 
-// Salva as alterações de nome, estoque mínimo e/ou nova foto
 $("form-editar-mp")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const insumo = materiasPrimas.find((m) => m.id === mpIdEmEdicao);
@@ -279,41 +257,62 @@ $("form-editar-mp")?.addEventListener("submit", async (e) => {
     const novoNome = $("editar-mp-nome").value.trim();
     const novoMinimo = parseInt($("editar-mp-minimo").value, 10);
     const arquivoImg = $("editar-mp-imagem")?.files?.[0];
-
     if (!novoNome || isNaN(novoMinimo) || novoMinimo < 1) {
         return exibirToast("Informe um nome válido e estoque mínimo maior que zero.", "erro");
     }
 
     insumo.nome = novoNome;
     insumo.minimo = novoMinimo;
-    if (arquivoImg) {
-        insumo.imagem = await processarImagemMP(arquivoImg);
-    }
+    if (arquivoImg) insumo.imagem = await processarImagemMP(arquivoImg);
 
     salvarEstado();
     atualizarTelasInsumos();
     renderizarGerenciadorReceitas();
     fecharModais();
-    exibirToast(`Componente "${insumo.nome}" atualizado com sucesso!`, "sucesso");
+    exibirToast(`Componente "${insumo.nome}" atualizado!`, "sucesso");
 });
 
-// Processa e salva a nova foto escolhida para aquele componente
-$("input-trocar-foto-mp")?.addEventListener("change", async (e) => {
-    const arquivo = e.target.files?.[0];
-    if (!arquivo || !mpIdParaFoto) return;
+// Controles do Modal 5 (Ajuste de Balanço Físico)
+$("btn-cancelar-ajuste-mp")?.addEventListener("click", fecharModais);
 
-    const insumo = materiasPrimas.find((m) => m.id === mpIdParaFoto);
+$("form-ajuste-inventario-mp")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const insumo = materiasPrimas.find((m) => m.id === mpIdParaAjuste);
     if (!insumo) return;
 
-    insumo.imagem = await processarImagemMP(arquivo);
-    mpIdParaFoto = null;
+    const novoSaldo = parseInt($("novo-saldo-ajuste-mp").value, 10);
+    const motivo = $("motivo-ajuste-mp").value;
+    const responsavel = $("responsavel-ajuste-mp").value.trim();
+    if (isNaN(novoSaldo) || novoSaldo < 0) return exibirToast("Informe uma quantidade física válida.", "erro");
+    if (responsavel.length < 2) return exibirToast("Informe o nome do responsável pela conferência.", "erro");
 
+    const diferenca = novoSaldo - insumo.quantidade;
+    if (diferenca === 0) {
+        fecharModais();
+        return exibirToast("Nenhuma diferença encontrada: o saldo já está igual à contagem.", "sucesso");
+    }
+
+    insumo.quantidade = novoSaldo;
+    historicoEntradasMP.unshift({
+        id: gerarId("ajuste_mp"),
+        tipo: "ajuste",
+        insumoId: insumo.id,
+        codigo: insumo.codigo,
+        nome: insumo.nome,
+        quantidade: diferenca,
+        motivo,
+        responsavel,
+        dataHora: new Date().toLocaleString("pt-BR"),
+        estornado: false
+    });
+
+    fecharModais();
     salvarEstado();
-    renderizarTabelaInsumos();
-    exibirToast(`Imagem de "${insumo.nome}" atualizada!`, "sucesso");
+    atualizarTelasInsumos();
+    renderizarHistoricoEntradasMP();
+    exibirToast(`Saldo de "${insumo.nome}" ajustado para ${novoSaldo} (${diferenca > 0 ? "+" : ""}${diferenca}).`, "sucesso");
 });
 
-// Atualiza as opções do seletor de materiais no formulário de entrada
 function atualizarSelectEntradaMP() {
     const select = $("entrada-mp-select");
     if (!select) return;
@@ -321,7 +320,6 @@ function atualizarSelectEntradaMP() {
         materiasPrimas.map((i) => `<option value="${escaparHtml(i.id)}">${escaparHtml(i.codigo)} - ${escaparHtml(i.nome)} (Atual: ${i.quantidade})</option>`).join("");
 }
 
-// Controla os botões de filtro ("Todos os Insumos" vs "Estoque Baixo")
 $$(".btn-filtro").forEach((btn) => {
     btn.addEventListener("click", () => {
         $$(".btn-filtro").forEach((b) => b.classList.remove("ativo"));
@@ -331,49 +329,7 @@ $$(".btn-filtro").forEach((btn) => {
     });
 });
 
-// Cadastra uma nova matéria-prima no catálogo com estoque inicial 0
-$("form-nova-materia-prima")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const msg = $("mensagem-nova-mp");
-    const nome = $("mp-nome").value.trim();
-    const codigo = $("mp-id").value.trim().toUpperCase();
-    const minimo = parseInt($("mp-minimo").value, 10);
-    const arquivoImg = $("mp-imagem")?.files?.[0];
-    const idInterno = normalizarChave(codigo);
-
-    if (!nome || !codigo || isNaN(minimo) || minimo < 1) return exibirAlerta(msg, "Preencha Nome, ID e Estoque Mínimo válidos.", "erro");
-    if (!idInterno) return exibirAlerta(msg, "O ID / Código precisa conter letras ou números.", "erro");
-    if (materiasPrimas.some((m) => m.id === idInterno || m.codigo.toUpperCase() === codigo)) {
-        return exibirAlerta(msg, "Já existe uma matéria-prima com esse ID/código.", "erro");
-    }
-
-    const imagemBase64 = await processarImagemMP(arquivoImg);
-
-    materiasPrimas.push({ id: idInterno, codigo, nome, quantidade: 0, minimo, imagem: imagemBase64 });
-    salvarEstado();
-    atualizarTelasInsumos();
-    exibirAlerta(msg, `Matéria-prima "${nome}" (${codigo}) cadastrada com estoque inicial 0.`, "sucesso");
-    e.target.reset();
-});
-
-// Exibe a lista cronológica de entradas de matérias-primas registradas
-function renderizarHistoricoEntradasMP() {
-    const lista = $("lista-historico-entradas-mp");
-    if (!lista) return;
-
-    if (!historicoEntradasMP.length) {
-        lista.innerHTML = `<p class="texto-vazio">Nenhuma entrada registrada ainda.</p>`;
-        return;
-    }
-
-    lista.innerHTML = historicoEntradasMP.map((reg) => `
-        <div class="item-historico-mp ${reg.estornado ? "estornado" : ""}">
-            <span><strong>+${Number(reg.quantidade)}</strong> — ${escaparHtml(reg.codigo)} (${escaparHtml(reg.nome)})</span>
-            <span><small>${escaparHtml(reg.dataHora)}${reg.estornado ? " • ESTORNADO" : ""}</small></span>
-        </div>`).join("");
-}
-
-// Converte e redimensiona a imagem enviada para caber com folga no localStorage
+// Redimensiona imagem para no máximo 480px antes de converter em Base64
 function processarImagemMP(arquivo) {
     return new Promise((resolve) => {
         if (!arquivo) return resolve("");
@@ -382,8 +338,7 @@ function processarImagemMP(arquivo) {
             const img = new Image();
             img.onload = () => {
                 const canvas = document.createElement("canvas");
-                const tamanhoMax = 480;
-                const escala = Math.min(tamanhoMax / img.width, tamanhoMax / img.height, 1);
+                const escala = Math.min(480 / img.width, 480 / img.height, 1);
                 canvas.width = img.width * escala;
                 canvas.height = img.height * escala;
                 canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -397,19 +352,59 @@ function processarImagemMP(arquivo) {
     });
 }
 
-// Registra a chegada de materiais, incrementa o saldo e grava no histórico
+$("form-nova-materia-prima")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("mensagem-nova-mp");
+    const nome = $("mp-nome").value.trim();
+    const codigo = $("mp-id").value.trim().toUpperCase();
+    const minimo = parseInt($("mp-minimo").value, 10);
+    const idInterno = normalizarChave(codigo);
+
+    if (!nome || !codigo || isNaN(minimo) || minimo < 1) return exibirAlerta(msg, "Preencha Nome, ID e Estoque Mínimo válidos.", "erro");
+    if (!idInterno) return exibirAlerta(msg, "O ID / Código precisa conter letras ou números.", "erro");
+    if (materiasPrimas.some((m) => m.id === idInterno || m.codigo.toUpperCase() === codigo)) {
+        return exibirAlerta(msg, "Já existe uma matéria-prima com esse ID/código.", "erro");
+    }
+
+    const imagem = await processarImagemMP($("mp-imagem")?.files?.[0]);
+    materiasPrimas.push({ id: idInterno, codigo, nome, quantidade: 0, minimo, imagem });
+    salvarEstado();
+    atualizarTelasInsumos();
+    exibirAlerta(msg, `Matéria-prima "${nome}" (${codigo}) cadastrada com estoque inicial 0.`, "sucesso");
+    e.target.reset();
+});
+
+function renderizarHistoricoEntradasMP() {
+    const lista = $("lista-historico-entradas-mp");
+    if (!lista) return;
+    if (!historicoEntradasMP.length) {
+        lista.innerHTML = `<p class="texto-vazio">Nenhuma entrada ou ajuste registrado ainda.</p>`;
+        return;
+    }
+
+    lista.innerHTML = historicoEntradasMP.map((reg) => {
+        const ehAjuste = reg.tipo === "ajuste";
+        const sinal = reg.quantidade > 0 ? `+${Number(reg.quantidade)}` : `${Number(reg.quantidade)}`;
+        const detalhe = ehAjuste ? ` — <em>${escaparHtml(reg.motivo)} (Resp.: ${escaparHtml(reg.responsavel)})</em>` : "";
+        return `
+            <div class="item-historico-mp ${reg.estornado ? "estornado" : ""} ${ehAjuste ? "ajuste-inventario" : ""}">
+                <span><strong>${sinal}</strong> — ${escaparHtml(reg.codigo)} (${escaparHtml(reg.nome)})${detalhe}</span>
+                <span><small>${escaparHtml(reg.dataHora)}${reg.estornado ? " • ESTORNADO" : ""}</small></span>
+            </div>`;
+    }).join("");
+}
+
 $("form-entrada-mp")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const msg = $("mensagem-entrada-mp");
-    const id = $("entrada-mp-select").value;
+    const insumo = materiasPrimas.find((m) => m.id === $("entrada-mp-select").value);
     const qtd = parseInt($("entrada-mp-qtd").value, 10);
-    const insumo = materiasPrimas.find((m) => m.id === id);
-
     if (!insumo || isNaN(qtd) || qtd < 1) return exibirAlerta(msg, "Selecione um material e informe uma quantidade válida.", "erro");
 
     insumo.quantidade += qtd;
     historicoEntradasMP.unshift({
         id: gerarId("ent_mp"),
+        tipo: "entrada",
         insumoId: insumo.id,
         codigo: insumo.codigo,
         nome: insumo.nome,
@@ -421,46 +416,38 @@ $("form-entrada-mp")?.addEventListener("submit", (e) => {
     salvarEstado();
     atualizarTelasInsumos();
     renderizarHistoricoEntradasMP();
-    atualizarViabilidadeProducao();
     exibirAlerta(msg, `Entrada de +${qtd} em "${insumo.nome}" registrada! Novo saldo: ${insumo.quantidade}.`, "sucesso");
     e.target.reset();
 });
 
-// Desfaz (estorna) a última entrada ativa caso o saldo atual seja suficiente para o desconto
 $("btn-estornar-ultima-entrada-mp")?.addEventListener("click", () => {
-    const ultima = historicoEntradasMP.find((reg) => !reg.estornado);
+    const ultima = historicoEntradasMP.find((reg) => !reg.estornado && reg.tipo !== "ajuste");
     if (!ultima) return exibirToast("Não há entrada ativa para estornar.", "erro");
 
     const insumo = materiasPrimas.find((m) => m.id === ultima.insumoId);
     if (!insumo || insumo.quantidade < ultima.quantidade) {
-        return exibirToast(`Não é possível estornar: saldo atual de "${ultima.nome}" é menor que ${ultima.quantidade}.`, "erro");
+        return exibirToast(`Saldo atual de "${ultima.nome}" é menor que ${ultima.quantidade}.`, "erro");
     }
-
     if (!confirm(`Confirmar estorno da entrada de +${ultima.quantidade} em "${ultima.nome}" (${ultima.codigo})?`)) return;
 
     insumo.quantidade -= ultima.quantidade;
     ultima.estornado = true;
-
     salvarEstado();
     atualizarTelasInsumos();
     renderizarHistoricoEntradasMP();
-    atualizarViabilidadeProducao();
     exibirToast(`Entrada de +${ultima.quantidade} em "${ultima.nome}" estornada!`, "sucesso");
 });
 
-/* ==================== 5. REGISTRO DE PRODUÇÃO E RECEITA TÉCNICA ==================== */
-// Renderiza o histórico textual das produções lançadas
+/* ==================== 5. REGISTRO DE PRODUÇÃO E VIABILIDADE ==================== */
 function renderizarHistoricoProducao() {
     const ul = $("historico-producao");
-    if (!ul) return;
-    if (!historicoProducaoLista.length) {
-        ul.innerHTML = "<li>Nenhuma produção registrada nesta sessão.</li>";
-        return;
+    if (ul) {
+        ul.innerHTML = historicoProducaoLista.length
+            ? historicoProducaoLista.map((txt) => `<li>${escaparHtml(txt)}</li>`).join("")
+            : "<li>Nenhuma produção registrada nesta sessão.</li>";
     }
-    ul.innerHTML = historicoProducaoLista.map((txt) => `<li>${escaparHtml(txt)}</li>`).join("");
 }
 
-// Popula o <select> de produtos disponíveis para produção com base nas receitas cadastradas
 function atualizarSelectProdutosProducao() {
     const select = $("produto-select");
     if (!select) return;
@@ -470,39 +457,17 @@ function atualizarSelectProdutosProducao() {
     if (atual && receitasProducao[atual]) select.value = atual;
 }
 
-// Mostra a lista de insumos necessários por unidade ao selecionar um produto
-$("produto-select")?.addEventListener("change", () => {
-    const escolha = $("produto-select").value;
-    const lista = $("lista-receita");
-    const desc = $("descricao-receita");
-
-    if (!escolha || !receitasProducao[escolha]) {
-        desc.textContent = "Selecione um produto ao lado para visualizar quais matérias-primas serão descontadas do estoque.";
-        lista.innerHTML = "<li>Aguardando seleção de produto...</li>";
-        return;
-    }
-
-    const receita = receitasProducao[escolha];
-    desc.textContent = `Para cada unidade de ${receita.nome}, o sistema descontará:`;
-    lista.innerHTML = Object.entries(receita.consumo).map(([id, qtd]) => {
-        const mp = materiasPrimas.find((m) => m.id === id);
-        return `<li>${qtd}x ${mp ? `${escaparHtml(mp.nome)} (Disponível: ${mp.quantidade})` : `Insumo não encontrado (${escaparHtml(id)})`}</li>`;
-    }).join("");
-});
-
-// Calcula em tempo real quantas unidades podem ser fabricadas e aponta insumos faltantes
 function atualizarViabilidadeProducao() {
     const painel = $("painel-viabilidade-producao");
-    const escolha = $("produto-select")?.value;
+    const receita = receitasProducao[$("produto-select")?.value];
     if (!painel) return;
 
-    if (!escolha || !receitasProducao[escolha]) {
+    if (!receita) {
         painel.classList.add("oculto");
         painel.innerHTML = "";
         return;
     }
 
-    const receita = receitasProducao[escolha];
     const qtdDesejada = parseInt($("quantidade-produzida")?.value || "0", 10);
     let maximoPossivel = Infinity;
     const faltantes = [];
@@ -512,20 +477,13 @@ function atualizarViabilidadeProducao() {
         const disponivel = mp ? mp.quantidade : 0;
         const nome = mp ? mp.nome : id;
 
-        // Descobre o gargalo de produção (menor divisão entre saldo e consumo unitário)
-        const maxInsumo = porUnidade > 0 ? Math.floor(disponivel / porUnidade) : 0;
-        if (maxInsumo < maximoPossivel) maximoPossivel = maxInsumo;
-
-        if (!isNaN(qtdDesejada) && qtdDesejada > 0) {
-            const necessario = porUnidade * qtdDesejada;
-            if (disponivel < necessario) {
-                faltantes.push({ nome, necessario, disponivel, falta: necessario - disponivel });
-            }
+        maximoPossivel = Math.min(maximoPossivel, porUnidade > 0 ? Math.floor(disponivel / porUnidade) : 0);
+        if (!isNaN(qtdDesejada) && qtdDesejada > 0 && disponivel < porUnidade * qtdDesejada) {
+            faltantes.push({ nome, necessario: porUnidade * qtdDesejada, disponivel, falta: porUnidade * qtdDesejada - disponivel });
         }
     });
 
     if (maximoPossivel === Infinity) maximoPossivel = 0;
-
     const temFalta = faltantes.length > 0;
     painel.className = `painel-viabilidade ${temFalta ? "alerta-insuficiente" : ""}`;
 
@@ -535,41 +493,50 @@ function atualizarViabilidadeProducao() {
           ? `<p>✅ Estoque suficiente para produzir <strong>${qtdDesejada}</strong> unidade(s).</p>`
           : "";
 
-    painel.innerHTML = `
-        <p><strong>📊 Capacidade máxima atual:</strong> até <strong>${maximoPossivel}</strong> unidade(s) de ${escaparHtml(receita.nome)}.</p>
-        ${detalheHtml}`;
+    painel.innerHTML = `<p><strong>📊 Capacidade máxima atual:</strong> até <strong>${maximoPossivel}</strong> unidade(s) de ${escaparHtml(receita.nome)}.</p>${detalheHtml}`;
 }
 
-$("produto-select")?.addEventListener("change", atualizarViabilidadeProducao);
+$("produto-select")?.addEventListener("change", () => {
+    const receita = receitasProducao[$("produto-select").value];
+    const lista = $("lista-receita");
+    const desc = $("descricao-receita");
+
+    if (!receita) {
+        desc.textContent = "Selecione um produto ao lado para visualizar quais matérias-primas serão descontadas do estoque.";
+        lista.innerHTML = "<li>Aguardando seleção de produto...</li>";
+    } else {
+        desc.textContent = `Para cada unidade de ${receita.nome}, o sistema descontará:`;
+        lista.innerHTML = Object.entries(receita.consumo).map(([id, qtd]) => {
+            const mp = materiasPrimas.find((m) => m.id === id);
+            return `<li>${qtd}x ${mp ? `${escaparHtml(mp.nome)} (Disponível: ${mp.quantidade})` : `Insumo não encontrado (${escaparHtml(id)})`}</li>`;
+        }).join("");
+    }
+    atualizarViabilidadeProducao();
+});
+
 $("quantidade-produzida")?.addEventListener("input", atualizarViabilidadeProducao);
 
-// Valida estoque, desconta os insumos e inicia uma nova linha na aba "Em Produção"
 $("form-producao")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const msg = $("mensagem-producao");
-    const produtoId = $("produto-select").value;
+    const receita = receitasProducao[$("produto-select").value];
     const qtd = parseInt($("quantidade-produzida").value, 10);
     const responsavel = $("responsavel").value.trim();
-    const receita = receitasProducao[produtoId];
 
     if (!receita || isNaN(qtd) || qtd <= 0) return exibirAlerta(msg, "Selecione um produto e informe uma quantidade válida.", "erro");
     if (responsavel.length < 2) return exibirAlerta(msg, "Informe o nome do operador (mínimo 2 caracteres).", "erro");
 
-    // 1ª etapa: verifica se todos os insumos possuem saldo antes de descontar qualquer item
     for (const [id, porUnidade] of Object.entries(receita.consumo)) {
         const mp = materiasPrimas.find((m) => m.id === id);
-        const necessario = porUnidade * qtd;
-        if (!mp || mp.quantidade < necessario) {
-            return exibirAlerta(msg, `Estoque insuficiente de "${mp ? mp.nome : id}". Necessário: ${necessario}, Disponível: ${mp ? mp.quantidade : 0}.`, "erro");
+        if (!mp || mp.quantidade < porUnidade * qtd) {
+            return exibirAlerta(msg, `Estoque insuficiente de "${mp ? mp.nome : id}". Necessário: ${porUnidade * qtd}, Disponível: ${mp ? mp.quantidade : 0}.`, "erro");
         }
     }
 
-    // 2ª etapa: efetua a baixa no estoque de matérias-primas
     for (const [id, porUnidade] of Object.entries(receita.consumo)) {
         materiasPrimas.find((m) => m.id === id).quantidade -= porUnidade * qtd;
     }
 
-    // 3ª etapa: cria o card do lote na lista de linhas ativas
     linhasEmProducao.unshift({
         id: gerarId("linha"),
         numeroLinha: obterProximoNumeroLinha(),
@@ -594,27 +561,23 @@ $("form-producao")?.addEventListener("submit", (e) => {
     $("produto-select").dispatchEvent(new Event("change"));
 });
 
-/* ==================== 6. CRIADOR E EDITOR DE RECEITAS (2 ETAPAS + MODAL) ==================== */
-// Preenche um <select> com todas as matérias-primas cadastradas
+/* ==================== 6. CRIADOR E EDITOR DE RECEITAS ==================== */
 function preencherSelectInsumos(select, valor = "") {
     select.innerHTML = '<option value="">-- Selecione um insumo registrado --</option>' +
         materiasPrimas.map((m) => `<option value="${escaparHtml(m.id)}">${escaparHtml(m.codigo)} - ${escaparHtml(m.nome)} (Estoque: ${m.quantidade})</option>`).join("");
     if (valor) select.value = valor;
 }
 
-// Atualiza as opções de todos os seletores dinâmicos quando há alteração no catálogo de insumos
 function repopularSeletoresReceita() {
     $$("select.select-insumo-receita", $("container-seletores-receita")).forEach((sel) => preencherSelectInsumos(sel, sel.value));
 }
 
-// Cria uma nova linha (select de insumo + input numérico) e adiciona outra automaticamente ao selecionar
 function criarLinhaSeletorInsumo() {
     const container = $("container-seletores-receita");
     if (!container) return;
 
     const linha = document.createElement("div");
     linha.className = "linha-insumo-receita";
-
     const select = document.createElement("select");
     select.className = "select-insumo-receita";
     preencherSelectInsumos(select);
@@ -627,9 +590,7 @@ function criarLinhaSeletorInsumo() {
 
     select.addEventListener("change", () => {
         const linhas = Array.from($$(".linha-insumo-receita", container));
-        // Se preencheu a última linha, abre uma nova abaixo
         if (select.value && linha === linhas.at(-1)) return criarLinhaSeletorInsumo();
-        // Remove linha em branco excedente no final se o usuário limpar a seleção
         if (!select.value && linhas.length > 1) {
             const [penultima, ultima] = linhas.slice(-2);
             if (!ultima.querySelector("select").value && !penultima.querySelector("select").value) ultima.remove();
@@ -640,7 +601,6 @@ function criarLinhaSeletorInsumo() {
     container.appendChild(linha);
 }
 
-// Cria dinamicamente campos de texto para as etapas de fabricação conforme o usuário digita
 function criarInputProcesso() {
     const container = $("container-inputs-processos");
     if (!container) return;
@@ -662,7 +622,6 @@ function criarInputProcesso() {
     container.appendChild(input);
 }
 
-// Lê todas as linhas de materiais preenchidas e soma quantidades caso o mesmo insumo apareça duas vezes
 function coletarConsumoReceita() {
     const consumo = {};
     for (const linha of $$(".linha-insumo-receita", $("container-seletores-receita"))) {
@@ -675,7 +634,6 @@ function coletarConsumoReceita() {
     return { consumo, erro: null };
 }
 
-// Restaura o formulário de receita para o estado inicial de criação
 function resetarFluxoNovaReceita() {
     chaveReceitaEmEdicao = null;
     if ($("titulo-form-receita")) $("titulo-form-receita").textContent = "Cadastrar Nova Receita";
@@ -686,41 +644,31 @@ function resetarFluxoNovaReceita() {
     $("etapa-materiais-receita")?.classList.remove("oculto");
 }
 
-// Carrega os dados de uma receita existente no formulário de 2 etapas para permitir edição
 function iniciarEdicaoReceita(chaveId) {
     const receita = receitasProducao[chaveId];
     if (!receita) return;
 
     chaveReceitaEmEdicao = chaveId;
-    if ($("titulo-form-receita")) $("titulo-form-receita").textContent = `✏️ Editando Receita: ${receita.nome}`;
-    if ($("nome-nova-receita")) $("nome-nova-receita").value = receita.nome;
+    $("titulo-form-receita").textContent = `✏️ Editando Receita: ${receita.nome}`;
+    $("nome-nova-receita").value = receita.nome;
 
-    // Preenche os materiais salvos e adiciona uma linha vazia ao final
     const containerMat = $("container-seletores-receita");
-    if (containerMat) {
-        containerMat.innerHTML = "";
-        Object.entries(receita.consumo || {}).forEach(([idInsumo, qtd]) => {
-            criarLinhaSeletorInsumo();
-            const ultimaLinha = containerMat.lastElementChild;
-            const sel = ultimaLinha?.querySelector("select");
-            const inp = ultimaLinha?.querySelector("input");
-            if (sel) sel.value = idInsumo;
-            if (inp) inp.value = String(qtd);
-        });
+    containerMat.innerHTML = "";
+    Object.entries(receita.consumo || {}).forEach(([idInsumo, qtd]) => {
         criarLinhaSeletorInsumo();
-    }
+        const ultima = containerMat.lastElementChild;
+        ultima.querySelector("select").value = idInsumo;
+        ultima.querySelector("input").value = String(qtd);
+    });
+    criarLinhaSeletorInsumo();
 
-    // Preenche os processos salvos e adiciona uma caixa vazia ao final
     const containerProc = $("container-inputs-processos");
-    if (containerProc) {
-        containerProc.innerHTML = "";
-        (receita.processos || []).forEach((proc) => {
-            criarInputProcesso();
-            const ultimoInput = containerProc.lastElementChild;
-            if (ultimoInput) ultimoInput.value = proc;
-        });
+    containerProc.innerHTML = "";
+    (receita.processos || []).forEach((proc) => {
         criarInputProcesso();
-    }
+        containerProc.lastElementChild.value = proc;
+    });
+    criarInputProcesso();
 
     $("etapa-processos-receita")?.classList.add("oculto");
     $("etapa-materiais-receita")?.classList.remove("oculto");
@@ -728,7 +676,6 @@ function iniciarEdicaoReceita(chaveId) {
     $("bloco-nova-receita")?.scrollIntoView({ behavior: "smooth" });
 }
 
-// Lista todas as receitas cadastradas com opções de Editar e Excluir
 function renderizarGerenciadorReceitas() {
     const lista = $("lista-receitas-cadastradas");
     if (!lista) return;
@@ -744,10 +691,8 @@ function renderizarGerenciadorReceitas() {
             const mp = materiasPrimas.find((m) => m.id === id);
             return `${qtd}x ${mp ? mp.nome : id}`;
         }).join(", ");
-
-        const qtdProcessos = Array.isArray(r.processos) ? r.processos.length : 0;
         const lotesAtivos = linhasEmProducao.filter(
-            (l) => l.status !== "Concluída" && String(l.produtoNome || "").trim().toLowerCase() === String(r.nome || "").trim().toLowerCase()
+            (l) => l.status !== "Concluída" && l.produtoNome.trim().toLowerCase() === r.nome.trim().toLowerCase()
         ).length;
 
         return `
@@ -755,7 +700,7 @@ function renderizarGerenciadorReceitas() {
                 <div class="info-receita-item">
                     <strong>${escaparHtml(r.nome)} ${lotesAtivos > 0 ? `<span class="badge-linha-ativa">${lotesAtivos} lote(s) ativo(s)</span>` : ""}</strong>
                     <small><strong>Insumos/un.:</strong> ${escaparHtml(resumoInsumos || "Nenhum")}</small>
-                    <small><strong>Etapas:</strong> ${qtdProcessos} processo(s)</small>
+                    <small><strong>Etapas:</strong> ${(r.processos || []).length} processo(s)</small>
                 </div>
                 <div class="acoes-receita-item">
                     <button type="button" class="btn-editar-receita" data-acao-receita="editar" data-chave="${escaparHtml(chaveId)}">✏️ Editar</button>
@@ -765,48 +710,35 @@ function renderizarGerenciadorReceitas() {
     }).join("");
 }
 
-// Trata cliques nos botões Editar e Excluir da lista de receitas cadastradas
 $("lista-receitas-cadastradas")?.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-acao-receita]");
     if (!btn) return;
-
     const chaveId = btn.dataset.chave;
     const receita = receitasProducao[chaveId];
     if (!receita) return;
 
     if (btn.dataset.acaoReceita === "editar") {
         iniciarEdicaoReceita(chaveId);
-        exibirToast(`Editando "${receita.nome}". Ajuste os campos acima e confirme.`, "sucesso");
-        return;
+        return exibirToast(`Editando "${receita.nome}". Ajuste os campos acima e confirme.`, "sucesso");
     }
 
-    if (btn.dataset.acaoReceita === "excluir") {
-        // Impede excluir receitas que ainda possuem lotes em andamento
-        const lotesAtivos = linhasEmProducao.filter(
-            (l) => l.status !== "Concluída" && String(l.produtoNome || "").trim().toLowerCase() === String(receita.nome || "").trim().toLowerCase()
-        );
-
-        if (lotesAtivos.length > 0) {
-            return exibirToast(
-                `Bloqueado: "${receita.nome}" possui ${lotesAtivos.length} linha(s) ativa(s) em "Em Produção". Conclua antes de excluir.`,
-                "erro"
-            );
-        }
-
-        if (!confirm(`Tem certeza que deseja excluir permanentemente a receita "${receita.nome}"?`)) return;
-
-        delete receitasProducao[chaveId];
-        if (chaveReceitaEmEdicao === chaveId) resetarFluxoNovaReceita();
-
-        salvarEstado();
-        atualizarSelectProdutosProducao();
-        renderizarGerenciadorReceitas();
-        $("produto-select")?.dispatchEvent(new Event("change"));
-        exibirToast(`Receita "${receita.nome}" excluída com sucesso!`, "sucesso");
+    const lotesAtivos = linhasEmProducao.filter(
+        (l) => l.status !== "Concluída" && l.produtoNome.trim().toLowerCase() === receita.nome.trim().toLowerCase()
+    ).length;
+    if (lotesAtivos > 0) {
+        return exibirToast(`Bloqueado: "${receita.nome}" possui ${lotesAtivos} linha(s) ativa(s) em "Em Produção".`, "erro");
     }
+    if (!confirm(`Tem certeza que deseja excluir permanentemente a receita "${receita.nome}"?`)) return;
+
+    delete receitasProducao[chaveId];
+    if (chaveReceitaEmEdicao === chaveId) resetarFluxoNovaReceita();
+    salvarEstado();
+    atualizarSelectProdutosProducao();
+    renderizarGerenciadorReceitas();
+    $("produto-select")?.dispatchEvent(new Event("change"));
+    exibirToast(`Receita "${receita.nome}" excluída com sucesso!`, "sucesso");
 });
 
-// Valida os campos da receita (criação ou edição) e abre o modal de revisão
 $("btn-finalizar-receita")?.addEventListener("click", () => {
     const msg = $("mensagem-receita");
     const nome = $("nome-nova-receita").value.trim();
@@ -818,11 +750,7 @@ $("btn-finalizar-receita")?.addEventListener("click", () => {
     if (!Object.keys(consumo).length) return exibirAlerta(msg, "Selecione ao menos um material e quantidade.", "erro");
     if (!processos.length) return exibirAlerta(msg, "Digite ao menos um processo na caixa de texto.", "erro");
 
-    // Garante que não existam duas receitas diferentes com o mesmo nome
-    const nomeDuplicado = Object.entries(receitasProducao).some(
-        ([k, r]) => k !== chaveReceitaEmEdicao && r.nome.trim().toLowerCase() === nome.toLowerCase()
-    );
-    if (nomeDuplicado) {
+    if (Object.entries(receitasProducao).some(([k, r]) => k !== chaveReceitaEmEdicao && r.nome.trim().toLowerCase() === nome.toLowerCase())) {
         return exibirAlerta(msg, `Já existe uma receita cadastrada com o nome "${nome}".`, "erro");
     }
 
@@ -831,8 +759,7 @@ $("btn-finalizar-receita")?.addEventListener("click", () => {
         const base = normalizarChave(nome);
         if (!base) return exibirAlerta(msg, "O nome da receita deve conter letras ou números.", "erro");
         chaveId = base;
-        let sufixo = 2;
-        while (receitasProducao[chaveId]) chaveId = `${base}_${sufixo++}`;
+        for (let i = 2; receitasProducao[chaveId]; i++) chaveId = `${base}_${i}`;
     }
 
     receitaPendenteConfirmacao = { chaveId, nome, consumo, processos, ehEdicao: Boolean(chaveReceitaEmEdicao) };
@@ -847,7 +774,6 @@ $("btn-finalizar-receita")?.addEventListener("click", () => {
 
 $("btn-cancelar-modal-receita")?.addEventListener("click", fecharModais);
 
-// Grava a receita confirmada no dicionário receitasProducao e atualiza toda a interface
 $("btn-confirmar-salvar-receita")?.addEventListener("click", () => {
     if (!receitaPendenteConfirmacao) return;
     const { chaveId, nome, consumo, processos, ehEdicao } = receitaPendenteConfirmacao;
@@ -862,15 +788,10 @@ $("btn-confirmar-salvar-receita")?.addEventListener("click", () => {
     }
 
     fecharModais();
-    exibirAlerta(
-        $("mensagem-receita"),
-        `Receita "${nome}" ${ehEdicao ? "atualizada" : "confirmada e salva"} com ${processos.length} processo(s)!`,
-        "sucesso"
-    );
+    exibirAlerta($("mensagem-receita"), `Receita "${nome}" ${ehEdicao ? "atualizada" : "confirmada e salva"} com ${processos.length} processo(s)!`, "sucesso");
     resetarFluxoNovaReceita();
 });
 
-// Valida a Etapa 1 (Materiais) e exibe a Etapa 2 (Processos)
 $("btn-avancar-processos")?.addEventListener("click", () => {
     const msg = $("mensagem-receita");
     const nome = $("nome-nova-receita").value.trim();
@@ -887,24 +808,58 @@ $("btn-avancar-processos")?.addEventListener("click", () => {
     $("container-inputs-processos").querySelector("input")?.focus();
 });
 
-// Volta da Etapa 2 para a Etapa 1
 $("btn-voltar-materiais")?.addEventListener("click", () => {
     $("etapa-processos-receita").classList.add("oculto");
     $("etapa-materiais-receita").classList.remove("oculto");
 });
 
-/* ==================== 7. EM PRODUÇÃO ==================== */
-// Renderiza os cards das linhas ativas com lista de etapas e botões de controle de fluxo
+/* ==================== 7. EM PRODUÇÃO (BUSCA E FILTRO POR ETAPA) ==================== */
+function atualizarSelectFiltroEtapasProducao() {
+    const select = $("filtro-etapa-producao");
+    if (!select) return;
+
+    const etapaSelecionada = select.value;
+    const etapasAtivas = new Set();
+    linhasEmProducao.forEach((item) => {
+        const processos = item.processos?.length ? item.processos : PROCESSOS_PADRAO;
+        const atual = Math.min(Math.max(Number(item.indiceProcessoAtual) || 0, 0), processos.length);
+        if (item.status !== "Concluída" && atual < processos.length) etapasAtivas.add(processos[atual]);
+    });
+
+    select.innerHTML = '<option value="todas">Todas as etapas</option>' +
+        Array.from(etapasAtivas).map((etapa) => `<option value="${escaparHtml(etapa)}">${escaparHtml(etapa)}</option>`).join("");
+    if (etapaSelecionada === "todas" || etapasAtivas.has(etapaSelecionada)) select.value = etapaSelecionada;
+}
+
 function renderizarLinhasEmProducao() {
     const lista = $("lista-linhas-producao");
     if (!lista) return;
 
+    atualizarSelectFiltroEtapasProducao();
     if (!linhasEmProducao.length) {
         lista.innerHTML = `<p class="texto-vazio">Nenhuma linha de produção ativa no momento.</p>`;
         return;
     }
 
-    lista.innerHTML = linhasEmProducao.map((item) => {
+    const termoBusca = ($("busca-em-producao")?.value || "").trim().toLowerCase();
+    const filtroEtapa = $("filtro-etapa-producao")?.value || "todas";
+
+    const filtradas = linhasEmProducao.filter((item) => {
+        const processos = item.processos?.length ? item.processos : PROCESSOS_PADRAO;
+        const atual = Math.min(Math.max(Number(item.indiceProcessoAtual) || 0, 0), processos.length);
+        const bateTexto = !termoBusca ||
+            String(item.produtoNome || "").toLowerCase().includes(termoBusca) ||
+            String(item.responsavel || "").toLowerCase().includes(termoBusca) ||
+            `#${item.numeroLinha}`.includes(termoBusca);
+        return bateTexto && (filtroEtapa === "todas" || processos[atual] === filtroEtapa);
+    });
+
+    if (!filtradas.length) {
+        lista.innerHTML = `<p class="texto-vazio">Nenhuma linha encontrada para os filtros selecionados.</p>`;
+        return;
+    }
+
+    lista.innerHTML = filtradas.map((item) => {
         const processos = item.processos?.length ? item.processos : PROCESSOS_PADRAO;
         const atual = Math.min(Math.max(Number(item.indiceProcessoAtual) || 0, 0), processos.length);
         const concluida = item.status === "Concluída" || atual >= processos.length;
@@ -931,11 +886,12 @@ function renderizarLinhasEmProducao() {
     }).join("");
 }
 
-// Controla o avanço, retrocesso ou encerramento das etapas de cada linha
+$("busca-em-producao")?.addEventListener("input", renderizarLinhasEmProducao);
+$("filtro-etapa-producao")?.addEventListener("change", renderizarLinhasEmProducao);
+
 $("lista-linhas-producao")?.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-acao]");
     if (!btn) return;
-
     const alvo = linhasEmProducao.find((l) => l.id === btn.dataset.id);
     if (!alvo) return;
 
@@ -950,7 +906,6 @@ $("lista-linhas-producao")?.addEventListener("click", (e) => {
     }
 
     if (btn.dataset.acao === "avancar" && atual < processos.length) {
-        // Ao finalizar a última etapa, abre o modal para escolha do destino final
         if (atual === processos.length - 1) {
             if (!confirm(`Confirmar a conclusão do último processo ("${processos[atual]}") da Linha #${alvo.numeroLinha} (${alvo.produtoNome})?`)) return;
             linhaPendenteDestinoId = alvo.id;
@@ -958,7 +913,6 @@ $("lista-linhas-producao")?.addEventListener("click", (e) => {
             $("modal-destino-conclusao").classList.remove("oculto");
             return;
         }
-
         if (!confirm(`Confirmar a conclusão de "${processos[atual]}" e avançar para "${processos[atual + 1]}" na Linha #${alvo.numeroLinha}?`)) return;
         alvo.indiceProcessoAtual = atual + 1;
         alvo.status = "Em Produção";
@@ -968,7 +922,6 @@ $("lista-linhas-producao")?.addEventListener("click", (e) => {
 });
 
 /* ==================== 8. CONCLUÍDOS E DESTINOS ==================== */
-// Filtra os itens prontos entregues nos últimos 7 dias e limpa registros expirados
 function obterProntosSemana() {
     const agora = Date.now();
     const validos = itensProntosSemana.filter((i) => agora - (Number(i.entregueEmTimestamp) || 0) <= SETE_DIAS_MS);
@@ -979,7 +932,6 @@ function obterProntosSemana() {
     return validos;
 }
 
-// Template HTML para os cards de itens prontos da semana
 const cardItemProntoHtml = (i) => `
     <div class="card-item-pronto">
         <div><strong>${escaparHtml(i.produtoNome)}</strong> (${Number(i.quantidade)} un.) <span class="badge-destino">${escaparHtml(i.destino)}</span></div>
@@ -988,7 +940,6 @@ const cardItemProntoHtml = (i) => `
         <p><small>Operador: ${escaparHtml(i.responsavel)}</small></p>
     </div>`;
 
-// Renderiza o conteúdo da sub-aba selecionada em "Concluídos" (Estoque, Vendas, Atacado ou Full)
 function renderizarProntosEConcluidos() {
     const painel = $("painel-sub-aba-concluidos");
     if (!painel) return;
@@ -1019,7 +970,6 @@ function renderizarProntosEConcluidos() {
         </div>`;
 }
 
-// Alterna entre as sub-abas de destino na seção Concluídos
 $$(".btn-sub-aba").forEach((btn) => {
     btn.addEventListener("click", () => {
         subAbaDestinoAtiva = btn.dataset.subAba;
@@ -1030,7 +980,6 @@ $$(".btn-sub-aba").forEach((btn) => {
 
 $("btn-cancelar-destino")?.addEventListener("click", fecharModais);
 
-// Conclui a linha após o operador escolher o destino no modal
 $$(".btn-opcao-destino").forEach((btn) => {
     btn.addEventListener("click", () => {
         const idx = linhasEmProducao.findIndex((l) => l.id === linhaPendenteDestinoId);
@@ -1062,7 +1011,6 @@ $$(".btn-opcao-destino").forEach((btn) => {
         fecharModais();
         subAbaDestinoAtiva = destino;
         $$(".btn-sub-aba").forEach((b) => b.classList.toggle("ativa", b.dataset.subAba === destino));
-
         salvarEstado();
         renderizarLinhasEmProducao();
         renderizarProntosEConcluidos();
@@ -1072,74 +1020,43 @@ $$(".btn-opcao-destino").forEach((btn) => {
 });
 
 /* ==================== 9. ESTOQUE E ITENS PRODUZIDOS ==================== */
-// Agrupa produtos iguais enviados ao destino "Estoque" e calcula saldo líquido (entradas - saídas)
 function obterItensConsolidadosEstoque() {
-    const concluidos = linhasConcluidas.filter((l) => l.destino === "Estoque");
     const mapa = new Map();
 
-    // Soma todas as entradas vindas da produção
-    concluidos.forEach((l) => {
+    linhasConcluidas.filter((l) => l.destino === "Estoque").forEach((l) => {
         const nome = (l.produtoNome || "Item").trim();
         const qtd = Number(l.quantidade) || 0;
         const dataHora = l.dataHoraConclusao || l.dataHora || "-";
         if (!mapa.has(nome)) {
-            mapa.set(nome, {
-                produtoNome: nome,
-                totalEntradas: 0,
-                totalSaidas: 0,
-                saldoAtual: 0,
-                ultimaMovimentacao: dataHora,
-                movimentacoes: []
-            });
+            mapa.set(nome, { produtoNome: nome, totalEntradas: 0, totalSaidas: 0, saldoAtual: 0, ultimaMovimentacao: dataHora, movimentacoes: [] });
         }
         const grupo = mapa.get(nome);
         grupo.totalEntradas += qtd;
-        grupo.movimentacoes.push({
-            tipo: "entrada",
-            referencia: `Linha #${l.numeroLinha}`,
-            quantidade: qtd,
-            responsavel: l.responsavel || "-",
-            dataHora
-        });
+        grupo.movimentacoes.push({ tipo: "entrada", referencia: `Linha #${l.numeroLinha}`, quantidade: qtd, responsavel: l.responsavel || "-", dataHora });
     });
 
-    // Subtrai todas as saídas/expedições registradas
     saidasEstoqueProduzido.forEach((s) => {
-        const nome = (s.produtoNome || "Item").trim();
+        const grupo = mapa.get((s.produtoNome || "Item").trim());
+        if (!grupo) return;
         const qtd = Number(s.quantidade) || 0;
-        if (!mapa.has(nome)) return;
-        const grupo = mapa.get(nome);
         grupo.totalSaidas += qtd;
         grupo.ultimaMovimentacao = s.dataHora || grupo.ultimaMovimentacao;
-        grupo.movimentacoes.unshift({
-            tipo: "saida",
-            referencia: `Saída (${s.destino || "Expedição"})`,
-            quantidade: qtd,
-            responsavel: s.responsavel || "-",
-            dataHora: s.dataHora || "-"
-        });
+        grupo.movimentacoes.unshift({ tipo: "saida", referencia: `Saída (${s.destino || "Expedição"})`, quantidade: qtd, responsavel: s.responsavel || "-", dataHora: s.dataHora || "-" });
     });
 
-    mapa.forEach((grupo) => {
-        grupo.saldoAtual = Math.max(0, grupo.totalEntradas - grupo.totalSaidas);
-    });
-
+    mapa.forEach((grupo) => { grupo.saldoAtual = Math.max(0, grupo.totalEntradas - grupo.totalSaidas); });
     return Array.from(mapa.values());
 }
 
-// Renderiza indicadores KPI, tabela consolidada filtrável e lista de prontos dos últimos 7 dias
 function renderizarEstoqueItensProduzidos() {
     const prontos = obterProntosSemana().filter((i) => i.destino === "Estoque");
     const todosConsolidados = obterItensConsolidadosEstoque();
 
-    const totalSaldo = todosConsolidados.reduce((s, g) => s + g.saldoAtual, 0);
-    const totalSaidas = todosConsolidados.reduce((s, g) => s + g.totalSaidas, 0);
-
     if ($("resumo-estoque-produzidos")) {
         $("resumo-estoque-produzidos").innerHTML = `
             <div class="card-resumo-estoque"><span>Produtos Distintos</span><strong>${todosConsolidados.length}</strong></div>
-            <div class="card-resumo-estoque"><span>Saldo Atual em Estoque</span><strong>${totalSaldo} un.</strong></div>
-            <div class="card-resumo-estoque"><span>Total Retirado / Expedido</span><strong>${totalSaidas} un.</strong></div>
+            <div class="card-resumo-estoque"><span>Saldo Atual em Estoque</span><strong>${todosConsolidados.reduce((s, g) => s + g.saldoAtual, 0)} un.</strong></div>
+            <div class="card-resumo-estoque"><span>Total Retirado / Expedido</span><strong>${todosConsolidados.reduce((s, g) => s + g.totalSaidas, 0)} un.</strong></div>
             <div class="card-resumo-estoque"><span>Prontos na Última Semana (7d)</span><strong>${prontos.length}</strong></div>`;
     }
 
@@ -1154,7 +1071,6 @@ function renderizarEstoqueItensProduzidos() {
 
     const termo = ($("busca-estoque-produzidos")?.value || "").trim().toLowerCase();
     const filtroSaldo = $("filtro-saldo-produzidos")?.value || "todos";
-
     const filtrados = todosConsolidados.filter((g) => {
         if (!g.produtoNome.toLowerCase().includes(termo)) return false;
         if (filtroSaldo === "com_saldo") return g.saldoAtual > 0;
@@ -1200,11 +1116,9 @@ function renderizarEstoqueItensProduzidos() {
     }).join("");
 }
 
-// Filtra a tabela conforme o usuário digita na busca ou muda o seletor de saldo
 $("busca-estoque-produzidos")?.addEventListener("input", renderizarEstoqueItensProduzidos);
 $("filtro-saldo-produzidos")?.addEventListener("change", renderizarEstoqueItensProduzidos);
 
-// Abre/fecha o painel de histórico da linha ou abre o modal de saída/expedição
 $("tabela-estoque-produzidos-corpo")?.addEventListener("click", (e) => {
     const btnDetalhe = e.target.closest(".btn-detalhes-entrega");
     if (btnDetalhe) {
@@ -1229,7 +1143,6 @@ $("tabela-estoque-produzidos-corpo")?.addEventListener("click", (e) => {
 
 $("btn-cancelar-saida-estoque")?.addEventListener("click", fecharModais);
 
-// Grava a retirada de itens produzidos do Estoque e recalcula os saldos
 $("form-saida-estoque-produzido")?.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!produtoPendenteSaida) return;
@@ -1241,9 +1154,7 @@ $("form-saida-estoque-produzido")?.addEventListener("submit", (e) => {
     if (isNaN(qtd) || qtd <= 0 || qtd > produtoPendenteSaida.saldoMax) {
         return exibirToast(`Informe uma quantidade entre 1 e ${produtoPendenteSaida.saldoMax}.`, "erro");
     }
-    if (responsavel.length < 2) {
-        return exibirToast("Informe o nome do responsável pela retirada.", "erro");
-    }
+    if (responsavel.length < 2) return exibirToast("Informe o nome do responsável pela retirada.", "erro");
 
     const nomeProduto = produtoPendenteSaida.produtoNome;
     saidasEstoqueProduzido.unshift({
@@ -1262,19 +1173,16 @@ $("form-saida-estoque-produzido")?.addEventListener("submit", (e) => {
     exibirToast(`Saída de ${qtd}x "${nomeProduto}" (${destino}) registrada!`, "sucesso");
 });
 
-/* ==================== 10. EXPORTAÇÃO EXCEL (.XLS MULTI-ABAS) ==================== */
-// Constrói uma linha XML no padrão SpreadsheetML (compatível nativamente com Microsoft Excel)
+/* ==================== 10. EXPORTAÇÃO EXCEL (.XLS) ==================== */
 function criarLinhaXml(colunas, cabecalho = false) {
     const attr = cabecalho ? ' ss:StyleID="Cabecalho"' : "";
     return `<Row>${colunas.map((v) => `<Cell${attr}><Data ss:Type="${typeof v === "number" && !Number.isNaN(v) ? "Number" : "String"}">${escaparXml(v)}</Data></Cell>`).join("")}</Row>`;
 }
 
-// Cria uma aba (Worksheet) respeitando o limite de 31 caracteres e caracteres válidos do Excel
 function criarAbaXml(nome, linhas) {
     return `<Worksheet ss:Name="${escaparXml(nome.slice(0, 31).replace(/[\\/?*[\]:]/g, "-"))}"><Table>${linhas.join("")}</Table></Worksheet>`;
 }
 
-// Compila 5 planilhas (Matérias-Primas, Receitas, Concluídos, Estoque Consolidado e Prontos 7 Dias) e baixa o .xls
 function exportarExcelEcoferro() {
     const linhasMP = [
         criarLinhaXml(["ID", "Código", "Matéria-Prima", "Quantidade Atual", "Estoque Mínimo", "Status"], true),
@@ -1299,19 +1207,19 @@ function exportarExcelEcoferro() {
             : [criarLinhaXml(["-", "Nenhuma produção concluída registrada.", 0, "-", "-", "-"])])
     ];
 
-    const consolidadosExcel = obterItensConsolidadosEstoque();
+    const consolidados = obterItensConsolidadosEstoque();
     const linhasConsolidado = [
         criarLinhaXml(["Produto", "Total Produzido", "Total Saídas", "Saldo Atual", "Última Movimentação"], true),
-        ...(consolidadosExcel.length
-            ? consolidadosExcel.map((g) => criarLinhaXml([g.produtoNome, g.totalEntradas, g.totalSaidas, g.saldoAtual, g.ultimaMovimentacao]))
+        ...(consolidados.length
+            ? consolidados.map((g) => criarLinhaXml([g.produtoNome, g.totalEntradas, g.totalSaidas, g.saldoAtual, g.ultimaMovimentacao]))
             : [criarLinhaXml(["Nenhum item em Estoque", 0, 0, 0, "-"])])
     ];
 
-    const prontosExcel = obterProntosSemana();
+    const prontos = obterProntosSemana();
     const linhasProntos = [
         criarLinhaXml(["Produto", "Quantidade", "Destino / Onde Está", "Operador", "Data e Hora Entrega"], true),
-        ...(prontosExcel.length
-            ? prontosExcel.map((i) => criarLinhaXml([i.produtoNome, i.quantidade, i.destino, i.responsavel, i.dataHoraEntrega]))
+        ...(prontos.length
+            ? prontos.map((i) => criarLinhaXml([i.produtoNome, i.quantidade, i.destino, i.responsavel, i.dataHoraEntrega]))
             : [criarLinhaXml(["Nenhum item pronto nos últimos 7 dias", 0, "-", "-", "-"])])
     ];
 
@@ -1325,7 +1233,6 @@ function exportarExcelEcoferro() {
     ${criarAbaXml("Prontos 7 Dias", linhasProntos)}
 </Workbook>`;
 
-    // Dispara o download automático no navegador usando Blob e URL temporária
     const blob = new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1342,7 +1249,6 @@ function exportarExcelEcoferro() {
 $$(".btn-exportar-excel").forEach((b) => b.addEventListener("click", exportarExcelEcoferro));
 
 /* ==================== 11. INICIALIZAÇÃO ==================== */
-// Executa na carga da página: restaura o localStorage e desenha todos os módulos na interface
 carregarEstado();
 renderizarTabelaInsumos();
 atualizarSelectEntradaMP();

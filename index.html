@@ -1,32 +1,24 @@
 <!DOCTYPE html>
-<!-- Declara o tipo de documento como HTML5 -->
 <html lang="pt-BR">
 <head>
-    <!-- Define a codificação de caracteres para suportar acentos e símbolos -->
     <meta charset="UTF-8">
-    <!-- Garante que a página se adapte corretamente a telas de celulares e tablets -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- Título exibido na aba do navegador -->
     <title>Ecoferro Eletrônica | Controle de Estoque e Produção</title>
-    <!-- Conecta o arquivo externo de estilos CSS -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <!-- ==================== 1. SIDEBAR DE NAVEGAÇÃO ==================== -->
-    <!-- Barra lateral fixa responsável pela troca entre abas sem recarregar a página -->
     <aside class="sidebar-lateral" id="sidebar-lateral" aria-label="Navegação rápida">
-        <!-- Cabeçalho da sidebar com logotipo e botão hambúrguer para dispositivos móveis -->
         <div class="sidebar-topo">
             <a href="#inicio" class="sidebar-logo" data-aba="inicio">
                 <span>⚡ Ecoferro</span>
                 <small>Eletrônica</small>
             </a>
-            <!-- Botão visível apenas em telas pequenas para abrir/fechar o menu -->
             <button type="button" class="sidebar-toggle" id="menu-toggle" aria-label="Alternar menu">☰</button>
         </div>
 
-        <!-- Links de navegação: cada atributo data-aba corresponde a uma seção com data-secao -->
+        <!-- Links de navegação SPA (cada data-aba corresponde a uma section[data-secao]) -->
         <nav class="sidebar-nav" id="menu-navegacao">
             <a href="#inicio" class="sidebar-link ativo" data-aba="inicio">🏠 Início</a>
             <a href="#materias-primas" class="sidebar-link" data-aba="materias-primas">➕ Cadastro / Entrada</a>
@@ -37,47 +29,42 @@
             <a href="#estoque-produzidos" class="sidebar-link" data-aba="estoque-produzidos">📋 Estoque e Itens Produzidos</a>
         </nav>
 
-        <!-- Rodapé fixo da sidebar com atalho direto para exportação da planilha Excel -->
         <div class="sidebar-rodape">
+            <button type="button" id="btn-alternar-tema" class="btn btn-secundario btn-largura-total btn-tema-sidebar">🌙 Modo Escuro</button>
             <button type="button" class="btn btn-primario btn-largura-total btn-exportar-excel">📊 Exportar Excel</button>
         </div>
     </aside>
 
     <!-- ==================== 2. CONTEÚDO PRINCIPAL ==================== -->
-    <!-- Área deslocada à direita da sidebar onde apenas a aba com a classe .aba-ativa fica visível -->
     <div class="conteudo-com-sidebar">
 
-        <!-- ---------- 2.1 ABA: INÍCIO (HERO) ---------- -->
-        <!-- Tela inicial de apresentação com atalhos rápidos para os principais fluxos -->
+        <!-- 2.1 ABA: INÍCIO -->
         <section id="inicio" class="hero aba-ativa" data-secao="inicio">
             <div class="container hero-conteudo">
                 <div class="hero-texto">
                     <span class="badge">Portal Exclusivo para Funcionários</span>
                     <h1>Gestão Inteligente de Componentes e Produção Eletrônica</h1>
                     <p>Gestão fácil de itens e componentes do Setor de Eletrônica, adição de matérias, linha de produção e contagem de estoque simples e rápida, com exportação para Excel.</p>
-                    <!-- Botões de ação rápida -->
                     <div class="hero-botoes">
                         <a href="#producao" class="btn btn-primario" data-aba="producao">Registrar Produção</a>
                         <a href="#estoque-mp" class="btn btn-secundario" data-aba="estoque-mp">Matérias-Primas</a>
                         <button type="button" class="btn btn-secundario-escuro btn-exportar-excel">📊 Arquivo Excel</button>
                     </div>
                 </div>
-                <!-- Imagem ilustrativa do setor -->
                 <div class="hero-imagem">
                     <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=80" alt="Placa de circuito eletrônico">
                 </div>
             </div>
         </section>
 
-        <!-- ---------- 2.2 ABA: CADASTRO E ENTRADA DE MATÉRIA-PRIMA ---------- -->
-        <!-- Permite cadastrar novos insumos (com saldo inicial 0) ou somar entradas em insumos já existentes -->
+        <!-- 2.2 ABA: CADASTRO E ENTRADA DE MATÉRIA-PRIMA -->
         <section id="materias-primas" class="secao" data-secao="materias-primas">
             <div class="container">
                 <h2 class="titulo-secao">Gestão de Matérias-Primas</h2>
                 <p class="subtitulo-secao">Cadastre novos componentes ou registre a chegada de insumos no almoxarifado.</p>
 
                 <div class="grid-duas-colunas">
-                    <!-- Formulário 1: Cadastro de nova matéria-prima no catálogo -->
+                    <!-- Cadastro de novo componente no catálogo -->
                     <form id="form-nova-materia-prima" class="card">
                         <h3>➕ Adicionar Nova Matéria-Prima</h3>
                         <div class="campo-form">
@@ -97,17 +84,15 @@
                             <input type="number" id="mp-minimo" min="1" placeholder="Ex: 500" required>
                         </div>
                         <button type="submit" class="btn btn-primario btn-largura-total">Salvar Matéria-Prima</button>
-                        <!-- Caixa de retorno visual (sucesso/erro) controlada pelo JS -->
                         <div id="mensagem-nova-mp" class="mensagem-alerta oculto"></div>
                     </form>
 
-                    <!-- Formulário 2: Entrada física de materiais já cadastrados -->
+                    <!-- Entrada física de materiais existentes -->
                     <form id="form-entrada-mp" class="card">
                         <h3>📥 Registrar Entrada de Matéria-Prima</h3>
                         <div class="linha-entrada-mp">
                             <div class="campo-form">
                                 <label for="entrada-mp-select">Material Existente:</label>
-                                <!-- Populado dinamicamente com as matérias-primas cadastradas -->
                                 <select id="entrada-mp-select" required></select>
                             </div>
                             <div class="campo-form">
@@ -120,36 +105,33 @@
                     </form>
                 </div>
 
-                <!-- Histórico de entradas de MP e botão para desfazer o último lançamento -->
+                <!-- Histórico de entradas e ajustes físicos -->
                 <div class="card bloco-espacado">
                     <div class="cabecalho-historico-mp">
-                        <h3>📜 Histórico de Entradas de Matéria-Prima</h3>
+                        <h3>📜 Histórico de Entradas e Ajustes de MP</h3>
                         <button type="button" id="btn-estornar-ultima-entrada-mp" class="btn btn-borda-escura btn-pequeno-borda">
                             ↩️ Estornar Última Entrada
                         </button>
                     </div>
-                    <p class="dica-etapa">Registro das últimas entradas no almoxarifado (permite desfazer o último lançamento em caso de erro).</p>
+                    <p class="dica-etapa">Registro das últimas entradas e ajustes físicos no almoxarifado.</p>
                     <div id="lista-historico-entradas-mp" class="lista-historico-mp">
-                        <p class="texto-vazio">Nenhuma entrada registrada ainda.</p>
+                        <p class="texto-vazio">Nenhuma entrada ou ajuste registrado ainda.</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- ---------- 2.3 ABA: ESTOQUE DE MATÉRIAS-PRIMAS ---------- -->
-        <!-- Tabela geral do almoxarifado com filtro entre todos os insumos e itens abaixo do mínimo -->
+        <!-- 2.3 ABA: ESTOQUE DE MATÉRIAS-PRIMAS -->
         <section id="estoque-mp" class="secao secao-cinza" data-secao="estoque-mp">
             <div class="container">
                 <h2 class="titulo-secao">Estoque de Matérias-Primas</h2>
-                <p class="subtitulo-secao">Monitore os insumos disponíveis e os alertas de reposição.</p>
+                <p class="subtitulo-secao">Monitore os insumos disponíveis, clique na foto para ampliar/editar ou ajuste o saldo físico.</p>
 
-                <!-- Botões de filtro de status -->
                 <div class="filtros">
                     <button type="button" class="btn-filtro ativo" data-filtro="todos">Todos os Insumos</button>
                     <button type="button" class="btn-filtro" data-filtro="baixo">⚠️ Estoque Baixo</button>
                 </div>
 
-                <!-- Tabela preenchida dinamicamente pelo script.js -->
                 <div class="tabela-responsiva">
                     <table class="tabela-estoque">
                         <thead>
@@ -160,6 +142,7 @@
                                 <th>Quantidade Atual</th>
                                 <th>Estoque Mínimo</th>
                                 <th>Status</th>
+                                <th>Ações</th>
                             </tr>
                         </thead>
                         <tbody id="tabela-insumos-corpo"></tbody>
@@ -168,15 +151,14 @@
             </div>
         </section>
 
-        <!-- ---------- 2.4 ABA: PRODUÇÃO E RECEITAS ---------- -->
-        <!-- Registro de lotes (que desconta insumos e cria linhas em produção) e gerenciamento de receitas -->
+        <!-- 2.4 ABA: PRODUÇÃO E RECEITAS -->
         <section id="producao" class="secao" data-secao="producao">
             <div class="container">
                 <h2 class="titulo-secao">Linha de Produção &amp; Baixa de Estoque</h2>
                 <p class="subtitulo-secao">Informe a produção realizada para descontar automaticamente as matérias-primas.</p>
 
                 <div class="grid-duas-colunas">
-                    <!-- Formulário para iniciar um novo lote de produção -->
+                    <!-- Lançamento de novo lote -->
                     <form id="form-producao" class="card">
                         <h3>Registrar Lote Produzido</h3>
                         <div class="campo-form">
@@ -191,20 +173,19 @@
                         </div>
                         <div class="campo-form">
                             <label for="responsavel">Operador:</label>
-                            <input type="text" id="responsavel" minlength="2" placeholder="Ex: Fulano de Ciclano" required>
+                            <input type="text" id="responsavel" minlength="2" placeholder="Ex: Bruno" required>
                         </div>
                         <button type="submit" class="btn btn-primario btn-largura-total">Confirmar Produção e Descontar Insumos</button>
                         <div id="mensagem-producao" class="mensagem-alerta oculto"></div>
                     </form>
 
-                    <!-- Painel lateral com a lista de insumos da receita selecionada e histórico recente -->
+                    <!-- Receita técnica e viabilidade em tempo real -->
                     <div class="card">
                         <h3>📋 Receita Técnica (Consumo por Unidade)</h3>
                         <p id="descricao-receita">Selecione um produto ao lado para visualizar quais matérias-primas serão descontadas do estoque.</p>
                         <ul id="lista-receita" class="lista-insumos-receita">
                             <li>Aguardando seleção de produto...</li>
                         </ul>
-                        <!-- Alerta dinâmico calculando capacidade máxima e insumos faltantes -->
                         <div id="painel-viabilidade-producao" class="painel-viabilidade oculto"></div>
                         <div class="historico-box">
                             <h4>Últimos Registros de Produção:</h4>
@@ -215,7 +196,7 @@
                     </div>
                 </div>
 
-                <!-- Criador/Editor de Nova Receita em 2 Etapas (1: Materiais -> 2: Processos -> Modal) -->
+                <!-- Criador/Editor de Receitas em 2 etapas -->
                 <div class="card bloco-espacado" id="bloco-nova-receita">
                     <h3 id="titulo-form-receita">Cadastrar Nova Receita</h3>
                     <div class="campo-form">
@@ -223,7 +204,6 @@
                         <input type="text" id="nome-nova-receita" placeholder="Ex.: Luz de Placa">
                     </div>
 
-                    <!-- Etapa 1: Seleção dinâmica de materiais e quantidades por unidade -->
                     <div id="etapa-materiais-receita">
                         <label class="rotulo-etapa">1. Selecione o material e a quantidade por unidade</label>
                         <div id="container-seletores-receita" class="seletores-receita"></div>
@@ -233,7 +213,6 @@
                         </div>
                     </div>
 
-                    <!-- Etapa 2: Definição sequencial das etapas/processos de fabricação -->
                     <div id="etapa-processos-receita" class="oculto">
                         <label class="rotulo-etapa">2. Digite os processos dessa receita</label>
                         <p class="dica-etapa">Sempre que você digitar algo em uma caixa, outra será aberta logo abaixo.</p>
@@ -247,35 +226,42 @@
                     <div id="mensagem-receita" class="mensagem-alerta oculto"></div>
                 </div>
 
-                <!-- Gerenciamento de Receitas Cadastradas (Editar ou Excluir) -->
+                <!-- Lista de receitas existentes -->
                 <div class="card bloco-espacado" id="bloco-gerenciar-receitas">
                     <h3>🛠️ Gerenciar Receitas Cadastradas</h3>
-                    <p class="dica-etapa">Edite os insumos e processos de uma receita ou exclua receitas que não possuem lotes ativos em produção.</p>
+                    <p class="dica-etapa">Edite os insumos e processos de uma receita ou exclua receitas sem lotes ativos.</p>
                     <div id="lista-receitas-cadastradas" class="lista-receitas-gerenciar"></div>
                 </div>
             </div>
         </section>
 
-        <!-- ---------- 2.5 ABA: EM PRODUÇÃO ---------- -->
-        <!-- Cards das linhas ativas onde o operador avança ou retrocede cada etapa do processo -->
+        <!-- 2.5 ABA: EM PRODUÇÃO (COM BUSCA E FILTRO POR ETAPA) -->
         <section id="em-producao" class="secao" data-secao="em-producao">
             <div class="container">
                 <h2 class="titulo-secao">Linhas em Produção</h2>
-                <p class="subtitulo-secao">Acompanhe os lotes que entraram em linha de produção e os processos definidos na receita.</p>
+                <p class="subtitulo-secao">Acompanhe os lotes em andamento e filtre por produto, operador ou etapa atual.</p>
+
+                <div class="barra-controles-consolidado bloco-espacado-baixo">
+                    <div class="controles-filtro-consolidado">
+                        <input type="text" id="busca-em-producao" class="input-busca-estoque" placeholder="🔍 Buscar por produto, operador ou #linha...">
+                        <select id="filtro-etapa-producao" class="select-filtro-estoque">
+                            <option value="todas">Todas as etapas</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div id="lista-linhas-producao" class="lista-linhas-producao">
                     <p class="texto-vazio">Nenhuma linha de produção ativa no momento.</p>
                 </div>
             </div>
         </section>
 
-        <!-- ---------- 2.6 ABA: CONCLUÍDOS POR DESTINO ---------- -->
-        <!-- Separa os lotes finalizados por setor (Estoque, Vendas, Atacado e Full) -->
+        <!-- 2.6 ABA: CONCLUÍDOS POR DESTINO -->
         <section id="concluidos" class="secao" data-secao="concluidos">
             <div class="container">
                 <h2 class="titulo-secao">Concluídos por Destino</h2>
                 <p class="subtitulo-secao">Selecione o setor de destino para ver os itens prontos (últimos 7 dias) e os processos concluídos.</p>
 
-                <!-- Sub-abas de filtro por destino -->
                 <div class="sub-abas-concluidos" id="sub-abas-concluidos">
                     <button type="button" class="btn-sub-aba ativa" data-sub-aba="Estoque">🏭 Estoque</button>
                     <button type="button" class="btn-sub-aba" data-sub-aba="Vendas">🛒 Vendas</button>
@@ -283,22 +269,18 @@
                     <button type="button" class="btn-sub-aba" data-sub-aba="Full">⚡ Full</button>
                 </div>
 
-                <!-- Conteúdo dinâmico da sub-aba de destino selecionada -->
                 <div id="painel-sub-aba-concluidos" class="card"></div>
             </div>
         </section>
 
-        <!-- ---------- 2.7 ABA: ESTOQUE E ITENS PRODUZIDOS ---------- -->
-        <!-- Visão ampliada do destino "Estoque", agrupando itens iguais e exibindo prontos dos últimos 7 dias -->
+        <!-- 2.7 ABA: ESTOQUE E ITENS PRODUZIDOS -->
         <section id="estoque-produzidos" class="secao" data-secao="estoque-produzidos">
             <div class="container">
                 <h2 class="titulo-secao">Estoque e Itens Produzidos</h2>
-                <p class="subtitulo-secao">Produtos iguais consolidados em um único item em <strong>Estoque</strong>, com histórico expansível de entregas.</p>
+                <p class="subtitulo-secao">Produtos iguais consolidados em um único item em <strong>Estoque</strong>, com histórico expansível.</p>
 
-                <!-- Indicadores numéricos resumidos -->
                 <div id="resumo-estoque-produzidos" class="resumo-estoque-produzidos"></div>
 
-                <!-- 1º Bloco: Tabela consolidada com busca, filtro e botão de Saída/Expedição -->
                 <div class="barra-controles-consolidado">
                     <h3 class="titulo-bloco-concluidos">Itens Consolidados em Estoque</h3>
                     <div class="controles-filtro-consolidado">
@@ -326,16 +308,15 @@
                     </table>
                 </div>
 
-                <!-- 2º Bloco: Cards individuais dos itens entregues nos últimos 7 dias -->
                 <div class="card">
                     <h3>📦 Prontos em Estoque (Últimos 7 dias)</h3>
-                    <p class="dica-etapa">Itens enviados para Estoque na última semana, com data, horário de entrega e responsável.</p>
+                    <p class="dica-etapa">Itens enviados para Estoque na última semana, com data, horário e responsável.</p>
                     <div id="lista-prontos-estoque-ampliada" class="lista-itens-prontos"></div>
                 </div>
             </div>
         </section>
 
-        <!-- ---------- 2.8 RODAPÉ ---------- -->
+        <!-- 2.8 RODAPÉ -->
         <footer class="rodape">
             <div class="container rodape-conteudo">
                 <div>
@@ -354,7 +335,7 @@
     </div>
 
     <!-- ==================== 3. MODAIS E TOAST ==================== -->
-    <!-- Modal 1: Revisão final antes de gravar uma receita nova ou editada -->
+    <!-- Modal 1: Confirmação de Receita -->
     <div id="modal-confirmar-receita" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-receita">
         <div class="modal-caixa">
             <h3 id="titulo-modal-receita">Confirmar Nova Receita</h3>
@@ -378,7 +359,7 @@
         </div>
     </div>
 
-    <!-- Modal 2: Escolha do destino ao concluir o último processo de uma linha -->
+    <!-- Modal 2: Escolha de Destino ao Concluir Produção -->
     <div id="modal-destino-conclusao" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-destino">
         <div class="modal-caixa">
             <h3 id="titulo-modal-destino">Destino do Item Produzido</h3>
@@ -395,18 +376,16 @@
         </div>
     </div>
 
-    <!-- Modal 3: Registro de saída / expedição de item consolidado em Estoque -->
+    <!-- Modal 3: Saída / Expedição de Item Produzido -->
     <div id="modal-saida-estoque-produzido" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-saida-estoque">
         <div class="modal-caixa">
             <h3 id="titulo-modal-saida-estoque">Registrar Saída do Estoque</h3>
             <p id="descricao-modal-saida-estoque" class="modal-subtitulo"></p>
-
             <form id="form-saida-estoque-produzido">
                 <div class="campo-form">
                     <label for="qtd-saida-estoque-produzido">Quantidade a retirar (unidades):</label>
                     <input type="number" id="qtd-saida-estoque-produzido" min="1" required>
                 </div>
-
                 <div class="campo-form">
                     <label for="destino-saida-estoque-produzido">Destino / Motivo da Saída:</label>
                     <select id="destino-saida-estoque-produzido" required>
@@ -416,12 +395,10 @@
                         <option value="Uso Interno / Retrabalho">🔧 Uso Interno / Retrabalho</option>
                     </select>
                 </div>
-
                 <div class="campo-form">
                     <label for="operador-saida-estoque-produzido">Responsável pela Retirada:</label>
                     <input type="text" id="operador-saida-estoque-produzido" minlength="2" placeholder="Ex.: Bruno" required>
                 </div>
-
                 <div class="modal-acoes">
                     <button type="button" id="btn-cancelar-saida-estoque" class="btn btn-borda-escura">Cancelar</button>
                     <button type="submit" class="btn btn-primario">✓ Confirmar Saída</button>
@@ -430,13 +407,12 @@
         </div>
     </div>
 
-    <!-- Modal 4: Visualização ampliada da foto e edição rápida de Matéria-Prima -->
+    <!-- Modal 4: Zoom da Foto e Edição Rápida de Matéria-Prima -->
     <div id="modal-detalhes-mp" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-detalhes-mp">
         <div class="modal-caixa">
             <h3 id="titulo-modal-detalhes-mp">Detalhes do Componente</h3>
             <p id="subtitulo-modal-detalhes-mp" class="modal-subtitulo"></p>
 
-            <!-- Área de exibição ampliada da foto -->
             <div class="preview-foto-mp-modal">
                 <img id="img-ampliada-mp" class="oculto" alt="Foto ampliada do componente">
                 <div id="sem-foto-ampliada-mp" class="sem-foto-modal">📷 Nenhuma imagem cadastrada</div>
@@ -447,17 +423,14 @@
                     <label for="editar-mp-nome">Nome da Matéria-Prima:</label>
                     <input type="text" id="editar-mp-nome" required>
                 </div>
-
                 <div class="campo-form">
                     <label for="editar-mp-minimo">Estoque Mínimo:</label>
                     <input type="number" id="editar-mp-minimo" min="1" required>
                 </div>
-
                 <div class="campo-form">
                     <label for="editar-mp-imagem">Alterar / Adicionar Imagem:</label>
                     <input type="file" id="editar-mp-imagem" accept="image/*">
                 </div>
-
                 <div class="modal-acoes">
                     <button type="button" id="btn-remover-foto-mp" class="btn btn-borda-escura oculto">🗑️ Remover Foto</button>
                     <button type="button" id="btn-cancelar-detalhes-mp" class="btn btn-borda-escura">Fechar</button>
@@ -467,10 +440,38 @@
         </div>
     </div>
 
-    <!-- Notificação flutuante temporária no canto inferior direito -->
-    <div id="toast-sistema" class="toast-sistema oculto" role="status" aria-live="polite"></div>
+    <!-- Modal 5: Ajuste de Balanço Físico / Inventário Rápido -->
+    <div id="modal-ajuste-inventario-mp" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-ajuste-mp">
+        <div class="modal-caixa">
+            <h3 id="titulo-modal-ajuste-mp">⚖️ Ajustar Saldo Físico</h3>
+            <p id="descricao-modal-ajuste-mp" class="modal-subtitulo"></p>
+            <form id="form-ajuste-inventario-mp">
+                <div class="campo-form">
+                    <label for="novo-saldo-ajuste-mp">Quantidade Física Contada (novo saldo):</label>
+                    <input type="number" id="novo-saldo-ajuste-mp" min="0" required>
+                </div>
+                <div class="campo-form">
+                    <label for="motivo-ajuste-mp">Motivo do Ajuste:</label>
+                    <select id="motivo-ajuste-mp" required>
+                        <option value="Contagem Cíclica / Inventário">📋 Contagem Cíclica / Inventário</option>
+                        <option value="Perda / Componente Danificado">⚠️ Perda / Componente Danificado</option>
+                        <option value="Achado no Almoxarifado">📦 Achado no Almoxarifado</option>
+                        <option value="Correção de Lançamento">✏️ Correção de Lançamento</option>
+                    </select>
+                </div>
+                <div class="campo-form">
+                    <label for="responsavel-ajuste-mp">Responsável pela Conferência:</label>
+                    <input type="text" id="responsavel-ajuste-mp" minlength="2" placeholder="Ex.: Bruno" required>
+                </div>
+                <div class="modal-acoes">
+                    <button type="button" id="btn-cancelar-ajuste-mp" class="btn btn-borda-escura">Cancelar</button>
+                    <button type="submit" class="btn btn-primario">✓ Confirmar Ajuste</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-    <!-- Carrega o script principal após a renderização de todo o HTML -->
+    <div id="toast-sistema" class="toast-sistema oculto" role="status" aria-live="polite"></div>
     <script src="script.js"></script>
 </body>
 </html>
