@@ -285,6 +285,8 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var
 .rodape-conteudo { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding-bottom: 2rem; }
 .rodape h3 { color: #fff; margin-bottom: 0.4rem; }
 .rodape-inferior { background: #090e1a; text-align: center; padding: 1rem; font-size: 0.85rem; }
+.rodape { display: none; }
+#inicio.aba-ativa ~ .rodape { display: block; }
 
 /* ==================== 11. RESPONSIVIDADE ==================== */
 @media (max-width: 850px) {
