@@ -1,0 +1,21 @@
+<section id="lumina-chat" hidden aria-label="Atendimento virtual">
+    <div class="lumina-header">
+        <div><strong>Lumina Assistente</strong>
+        <small>Sua assistente virtual</small></div>
+    <button id="lumina-fechar" type="button"
+        aria-label="Fechar chat">&times;</button>
+    </div>
+    <div id="lumina-mensagens" aria-live="polite">
+        <div class="lumina-mensagem assistente">Olá! Seja bem-vindo(a)
+à Lumina Presentes! Como posso ajudar você hoje?</div>
+    </div>
+    <div class="lumina-aviso">
+        Atendimento por IA. Não envie dados pessoais.
+    </div>
+    <form id="lumina-formulario">
+        <input type="text" id="lumina-pergunta"
+            placeholder="Digite sua mensagem..." aria-label="Sua mensagem"
+            maxlength="1000" autocomplete="off" required>
+        <button id="lumina-enviar" type="submit">Enviar</button>
+    </form>
+</section>
