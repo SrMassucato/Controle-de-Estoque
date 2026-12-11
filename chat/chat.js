@@ -7,7 +7,7 @@ const firebaseConfig = {
     appId: "1:839169094651:web:559e42d84f2d39f8e5915e"
 };
 
-const chaveRecaptcha = "SUA_CHAVE_DE_SITE_RECAPTCHA";
+const chaveRecaptcha = "6LcNh0QuAAAAANVqY8mi2hJsGLwVDVBJ7tWTqy2g";
 const FIREBASE_CDN = "https://www.gstatic.com/firebasejs/13.4.0";
 
 let conversa;
