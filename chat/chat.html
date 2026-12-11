@@ -1,0 +1,29 @@
+<!-- Janela do chat assistente -->
+<section id="lumina-chat" hidden aria-label="Atendimento virtual Ecoferro">
+    <div class="lumina-header">
+        <div>
+            <strong> Mateuzinho </strong>
+            <small>Suporte de Estoque e Produção</small>
+        </div>
+        <button id="lumina-fechar" type="button" aria-label="Fechar chat">&times;</button>
+    </div>
+
+    <div id="lumina-mensagens" aria-live="polite">
+        <div class="lumina-mensagem assistente">Olá! Bem-vindo(a) ao portal da Ecoferro Eletrônica. Como posso ajudar no controle de estoque ou produção hoje?</div>
+    </div>
+
+    <div class="lumina-aviso">Atendimento por IA. Não envie dados sensíveis.</div>
+
+    <form id="lumina-formulario">
+        <input
+            type="text"
+            id="lumina-pergunta"
+            placeholder="Digite sua dúvida..."
+            aria-label="Sua mensagem"
+            maxlength="1000"
+            autocomplete="off"
+            required
+        >
+        <button id="lumina-enviar" type="submit">Enviar</button>
+    </form>
+</section>
