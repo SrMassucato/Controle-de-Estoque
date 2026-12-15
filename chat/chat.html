@@ -1,8 +1,10 @@
-<!-- Janela do chat assistente -->
+<!-- Janela principal do chat assistente (inicia oculta com o atributo hidden) -->
 <section id="lumina-chat" hidden aria-label="Atendimento virtual Ecoferro">
+
+    <!-- Cabeçalho: identificação do assistente e botões de ação -->
     <div class="lumina-header">
         <div>
-            <strong> Mateuzinho </strong>
+            <strong>Mateuzinho</strong>
             <small>Suporte de Estoque e Produção</small>
         </div>
         <div class="lumina-acoes">
@@ -11,21 +13,31 @@
         </div>
     </div>
 
+    <!-- Área rolável onde as mensagens do usuário e da IA são exibidas -->
     <div id="lumina-mensagens" aria-live="polite">
         <div class="lumina-mensagem assistente">Olá! Bem-vindo(a) ao portal da Ecoferro Eletrônica. Como posso ajudar no controle de estoque ou produção hoje?</div>
     </div>
 
+    <!-- Aviso de privacidade -->
     <div class="lumina-aviso">Atendimento por IA. Não envie dados sensíveis.</div>
 
+    <!-- Pré-visualização da imagem anexada antes do envio -->
+    <div id="lumina-preview" hidden>
+        <img id="lumina-preview-img" alt="Prévia da imagem">
+        <button id="lumina-remover-img" type="button" aria-label="Remover imagem">&times;</button>
+    </div>
+
+    <!-- Formulário de envio de texto e/ou imagem -->
     <form id="lumina-formulario">
+        <input type="file" id="lumina-arquivo" accept="image/*" hidden>
+        <button id="lumina-anexar" type="button" aria-label="Enviar foto ou nota fiscal" title="Enviar foto ou nota fiscal">📎</button>
         <input
             type="text"
             id="lumina-pergunta"
-            placeholder="Digite sua dúvida..."
+            placeholder="Digite ou envie uma foto..."
             aria-label="Sua mensagem"
             maxlength="1000"
             autocomplete="off"
-            required
         >
         <button id="lumina-enviar" type="submit">Enviar</button>
     </form>
