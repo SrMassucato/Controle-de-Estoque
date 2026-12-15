@@ -75,7 +75,7 @@ async function iniciarIA() {
 
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     const modelo = getGenerativeModel(ai, {
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         systemInstruction: `
             Você é a Ecoferro Assistente, suporte interno do portal de Controle de Estoque e Produção da Ecoferro Eletrônica.
             Seja clara, objetiva e prestativa. Responda em português do Brasil.
