@@ -19,10 +19,10 @@ let appCheck;
 let carregado = false;
 let imagemSelecionada = null; // Armazena { mimeType, base64, dataUrl }
 
-// Usa o botão #lumina-abrir existente ou cria um automaticamente no body
-const botao = document.getElementById("lumina-abrir") || (() => {
+// Usa o botão #ecoferro-abrir existente ou cria um automaticamente no body
+const botao = document.getElementById("ecoferro-abrir") || (() => {
     const btn = document.createElement("button");
-    btn.id = "lumina-abrir";
+    btn.id = "ecoferro-abrir";
     btn.type = "button";
     btn.textContent = "Pergunte ao Mateuzinho";
     document.body.appendChild(btn);
@@ -32,13 +32,13 @@ const botao = document.getElementById("lumina-abrir") || (() => {
 botao.setAttribute("aria-expanded", "false");
 
 // ==========================================================================
-// ABERTURA DO CHAT (CARREGAMENTO SOB DEMANDA DO HTML)
+// ABERTURA E FECHAMENTO PELO BOTÃO FLUTUANTE
 // ==========================================================================
 botao.addEventListener("click", async () => {
     if (!carregado) {
         botao.disabled = true;
         try {
-            if (!document.getElementById("lumina-chat")) {
+            if (!document.getElementById("ecoferro-chat")) {
                 // Ajuste para "./chat_2.html" caso o arquivo mantenha esse nome
                 const resposta = await fetch(new URL("./chat.html", import.meta.url));
                 if (!resposta.ok) throw new Error("Erro ao carregar o chat.");
@@ -55,11 +55,31 @@ botao.addEventListener("click", async () => {
         }
     }
 
-    const janela = document.getElementById("lumina-chat");
+    const janela = document.getElementById("ecoferro-chat");
     janela.hidden = !janela.hidden;
+
+    // Ao fechar pelo botão flutuante, restaura o tamanho original
+    if (janela.hidden) {
+        resetarTamanhoChat(janela);
+    }
+
     botao.setAttribute("aria-expanded", String(!janela.hidden));
-    if (!janela.hidden) document.getElementById("lumina-pergunta").focus();
+    if (!janela.hidden) document.getElementById("ecoferro-pergunta").focus();
 });
+
+// Limpa o redimensionamento manual e volta o chat para o estado compacto padrão
+function resetarTamanhoChat(janela) {
+    janela.style.width = "";
+    janela.style.height = "";
+    janela.classList.remove("ampliado");
+
+    const ampliar = document.getElementById("ecoferro-ampliar");
+    if (ampliar) {
+        ampliar.innerHTML = "&#x2922;";
+        ampliar.setAttribute("aria-label", "Ampliar chat");
+        ampliar.title = "Ampliar";
+    }
+}
 
 // ==========================================================================
 // INICIALIZAÇÃO DO FIREBASE AI (GEMINI) E APP CHECK
@@ -109,28 +129,71 @@ async function iniciarIA() {
 // EVENTOS E CONTROLES DA JANELA DO CHAT
 // ==========================================================================
 function configurarChat() {
-    const janela = document.getElementById("lumina-chat");
-    const ampliar = document.getElementById("lumina-ampliar");
-    const fechar = document.getElementById("lumina-fechar");
-    const formulario = document.getElementById("lumina-formulario");
-    const campo = document.getElementById("lumina-pergunta");
-    const enviar = document.getElementById("lumina-enviar");
-    const btnAnexar = document.getElementById("lumina-anexar");
-    const inputArquivo = document.getElementById("lumina-arquivo");
-    const preview = document.getElementById("lumina-preview");
-    const previewImg = document.getElementById("lumina-preview-img");
-    const btnRemoverImg = document.getElementById("lumina-remover-img");
+    const janela = document.getElementById("ecoferro-chat");
+    const ampliar = document.getElementById("ecoferro-ampliar");
+    const fechar = document.getElementById("ecoferro-fechar");
+    const formulario = document.getElementById("ecoferro-formulario");
+    const campo = document.getElementById("ecoferro-pergunta");
+    const enviar = document.getElementById("ecoferro-enviar");
+    const btnAnexar = document.getElementById("ecoferro-anexar");
+    const inputArquivo = document.getElementById("ecoferro-arquivo");
+    const preview = document.getElementById("ecoferro-preview");
+    const previewImg = document.getElementById("ecoferro-preview-img");
+    const btnRemoverImg = document.getElementById("ecoferro-remover-img");
 
-    // Alterna entre tamanho normal e ampliado
+    // Alterna entre tamanho compacto e ampliado padrão (limpando ajustes manuais)
     ampliar?.addEventListener("click", () => {
         const ampliado = janela.classList.toggle("ampliado");
+        janela.style.width = "";
+        janela.style.height = "";
         ampliar.innerHTML = ampliado ? "&#x2921;" : "&#x2922;";
         ampliar.setAttribute("aria-label", ampliado ? "Reduzir chat" : "Ampliar chat");
         ampliar.title = ampliado ? "Reduzir" : "Ampliar";
     });
 
-    // Fecha o chat e devolve o foco ao botão flutuante
+    // Redimensionamento livre arrastando topo, esquerda ou canto superior esquerdo
+    janela.querySelectorAll(".ecoferro-resize").forEach((alca) => {
+        alca.addEventListener("pointerdown", (e) => {
+            if (!janela.classList.contains("ampliado")) return;
+            e.preventDefault();
+
+            const tipo = alca.dataset.resize;
+            const inicioX = e.clientX;
+            const inicioY = e.clientY;
+            const larguraInicial = janela.offsetWidth;
+            const alturaInicial = janela.offsetHeight;
+
+            janela.classList.add("redimensionando");
+
+            const aoMover = (ev) => {
+                const maxLargura = window.innerWidth - 40;
+                const maxAltura = window.innerHeight - 110;
+
+                if (tipo === "left" || tipo === "corner") {
+                    const novaLargura = larguraInicial + (inicioX - ev.clientX);
+                    janela.style.width = `${Math.min(Math.max(novaLargura, 360), maxLargura)}px`;
+                }
+
+                if (tipo === "top" || tipo === "corner") {
+                    const novaAltura = alturaInicial + (inicioY - ev.clientY);
+                    janela.style.height = `${Math.min(Math.max(novaAltura, 360), maxAltura)}px`;
+                }
+            };
+
+            const aoSoltar = () => {
+                janela.classList.remove("redimensionando");
+                window.removeEventListener("pointermove", aoMover);
+                window.removeEventListener("pointerup", aoSoltar);
+            };
+
+            window.addEventListener("pointermove", aoMover);
+            window.addEventListener("pointerup", aoSoltar);
+        });
+    });
+
+    // Fecha o chat, restaura o tamanho original e devolve o foco ao botão flutuante
     fechar.addEventListener("click", () => {
+        resetarTamanhoChat(janela);
         janela.hidden = true;
         botao.setAttribute("aria-expanded", "false");
         botao.focus();
@@ -215,7 +278,7 @@ function configurarChat() {
             carregando.textContent = "Desculpe! Não consegui responder agora. Tente novamente em alguns instantes.";
         } finally {
             enviar.disabled = campo.disabled = btnAnexar.disabled = false;
-            const mensagens = document.getElementById("lumina-mensagens");
+            const mensagens = document.getElementById("ecoferro-mensagens");
             mensagens.scrollTop = mensagens.scrollHeight;
             if (!janela.hidden) campo.focus();
         }
@@ -226,15 +289,15 @@ function configurarChat() {
 // FUNÇÕES AUXILIARES (MENSAGENS, CONTEXTO DO SITE E MARKDOWN SEGURO)
 // ==========================================================================
 function adicionarMensagem(texto, tipo, imagemUrl = null) {
-    const mensagens = document.getElementById("lumina-mensagens");
+    const mensagens = document.getElementById("ecoferro-mensagens");
     const mensagem = document.createElement("div");
-    mensagem.className = `lumina-mensagem ${tipo}`;
+    mensagem.className = `ecoferro-mensagem ${tipo}`;
 
     if (imagemUrl) {
         const img = document.createElement("img");
         img.src = imagemUrl;
         img.alt = "Imagem enviada";
-        img.className = "lumina-img-msg";
+        img.className = "ecoferro-img-msg";
         mensagem.appendChild(img);
     }
 
@@ -252,8 +315,8 @@ function coletarContextoDoSite() {
     if (dadosBrutos) partes.push(`DADOS DO SISTEMA (JSON):\n${dadosBrutos}`);
 
     const clone = document.body.cloneNode(true);
-    clone.querySelector("#lumina-chat")?.remove();
-    clone.querySelector("#lumina-abrir")?.remove();
+    clone.querySelector("#ecoferro-chat")?.remove();
+    clone.querySelector("#ecoferro-abrir")?.remove();
     const textoPagina = clone.innerText.replace(/\s+/g, " ").trim().slice(0, 4000);
 
     if (textoPagina) partes.push(`CONTEÚDO VISÍVEL NA TELA:\n${textoPagina}`);
@@ -293,7 +356,7 @@ function markdownParaHtml(texto) {
                 i++;
             }
 
-            saida.push(`<div class="lumina-tabela-wrap"><table><thead><tr>${cabecalho.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${corpo}</tbody></table></div>`);
+            saida.push(`<div class="ecoferro-tabela-wrap"><table><thead><tr>${cabecalho.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${corpo}</tbody></table></div>`);
             continue;
         }
 
