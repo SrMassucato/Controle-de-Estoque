@@ -1,10 +1,10 @@
 /* ==========================================================================
-   CHAT ASSISTENTE (LUMINA) — PADRÃO ECOFERRO
+   CHAT ASSISTENTE (ecoferro) — PADRÃO ECOFERRO
    ========================================================================== */
 
 /* Botões principais com a cor de destaque do site */
-#lumina-abrir,
-#lumina-enviar {
+#ecoferro-abrir,
+#ecoferro-enviar {
     background: var(--cor-secundaria);
     color: #ffffff;
     border: none;
@@ -12,13 +12,13 @@
     transition: background-color 0.2s ease;
 }
 
-#lumina-abrir:hover,
-#lumina-enviar:hover:not(:disabled) {
+#ecoferro-abrir:hover,
+#ecoferro-enviar:hover:not(:disabled) {
     background: var(--cor-secundaria-hover);
 }
 
 /* Botão flutuante fixo no canto inferior direito */
-#lumina-abrir {
+#ecoferro-abrir {
     position: fixed;
     bottom: 20px;
     right: 20px;
@@ -31,7 +31,7 @@
 }
 
 /* Janela principal do chat */
-#lumina-chat {
+#ecoferro-chat {
     position: fixed;
     bottom: 85px;
     right: 20px;
@@ -53,18 +53,18 @@
 }
 
 /* Estado ampliado da janela */
-#lumina-chat.ampliado {
+#ecoferro-chat.ampliado {
     width: 680px;
     height: 75vh;
 }
 
-#lumina-chat[hidden],
-#lumina-preview[hidden] {
+#ecoferro-chat[hidden],
+#ecoferro-preview[hidden] {
     display: none;
 }
 
 /* Cabeçalho e botões de controle (ampliar/fechar) */
-#lumina-chat .lumina-header {
+#ecoferro-chat .ecoferro-header {
     background: var(--cor-primaria);
     color: #ffffff;
     padding: 16px 18px;
@@ -73,21 +73,21 @@
     align-items: center;
 }
 
-#lumina-chat .lumina-header small {
+#ecoferro-chat .ecoferro-header small {
     display: block;
     margin-top: 4px;
     font-size: 12px;
     color: var(--cor-secundaria);
 }
 
-#lumina-chat .lumina-acoes {
+#ecoferro-chat .ecoferro-acoes {
     display: flex;
     align-items: center;
     gap: 10px;
 }
 
-#lumina-ampliar,
-#lumina-fechar {
+#ecoferro-ampliar,
+#ecoferro-fechar {
     background: transparent;
     color: #ffffff;
     border: none;
@@ -96,11 +96,11 @@
     padding: 4px;
 }
 
-#lumina-ampliar { font-size: 18px; }
-#lumina-fechar { font-size: 26px; }
+#ecoferro-ampliar { font-size: 18px; }
+#ecoferro-fechar { font-size: 26px; }
 
 /* Área de mensagens e balões */
-#lumina-mensagens {
+#ecoferro-mensagens {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -111,7 +111,7 @@
     gap: 12px;
 }
 
-#lumina-chat .lumina-mensagem {
+#ecoferro-chat .ecoferro-mensagem {
     padding: 11px 13px;
     border-radius: 12px;
     max-width: 85%;
@@ -121,20 +121,20 @@
     overflow-wrap: anywhere;
 }
 
-#lumina-chat .assistente {
+#ecoferro-chat .assistente {
     background: #e2e8f0;
     color: var(--cor-primaria);
     align-self: flex-start;
     white-space: normal; /* Necessário para renderizar HTML/Markdown corretamente */
 }
 
-#lumina-chat .cliente {
+#ecoferro-chat .cliente {
     background: var(--cor-primaria);
     color: #ffffff;
     align-self: flex-end;
 }
 
-#lumina-chat .lumina-aviso {
+#ecoferro-chat .ecoferro-aviso {
     padding: 6px 12px;
     font-size: 11px;
     color: #64748b;
@@ -144,7 +144,7 @@
 /* ==========================================================================
    FORMULÁRIO E ENVIO DE IMAGENS
    ========================================================================== */
-#lumina-formulario {
+#ecoferro-formulario {
     display: flex;
     gap: 8px;
     padding: 12px;
@@ -152,7 +152,7 @@
     border-top: 1px solid var(--cor-borda);
 }
 
-#lumina-pergunta {
+#ecoferro-pergunta {
     flex: 1;
     min-width: 0;
     padding: 10px;
@@ -163,18 +163,18 @@
     background: var(--cor-fundo);
 }
 
-#lumina-pergunta:focus {
+#ecoferro-pergunta:focus {
     outline: none;
     border-color: var(--cor-secundaria);
 }
 
-#lumina-enviar {
+#ecoferro-enviar {
     border-radius: 10px;
     padding: 10px 14px;
     font-weight: 600;
 }
 
-#lumina-anexar {
+#ecoferro-anexar {
     background: var(--cor-fundo-alt);
     color: var(--cor-primaria);
     border: 1px solid var(--cor-borda);
@@ -185,18 +185,18 @@
     transition: background-color 0.2s ease;
 }
 
-#lumina-anexar:hover:not(:disabled) {
+#ecoferro-anexar:hover:not(:disabled) {
     background: #e2e8f0;
 }
 
-#lumina-enviar:disabled,
-#lumina-anexar:disabled {
+#ecoferro-enviar:disabled,
+#ecoferro-anexar:disabled {
     opacity: 0.6;
     cursor: wait;
 }
 
 /* Prévia da imagem selecionada */
-#lumina-preview {
+#ecoferro-preview {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -205,7 +205,7 @@
     border-top: 1px solid var(--cor-borda);
 }
 
-#lumina-preview-img {
+#ecoferro-preview-img {
     height: 48px;
     width: 48px;
     object-fit: cover;
@@ -213,7 +213,7 @@
     border: 1px solid var(--cor-borda);
 }
 
-#lumina-remover-img {
+#ecoferro-remover-img {
     background: #ef4444;
     color: #ffffff;
     border: none;
@@ -225,7 +225,7 @@
     cursor: pointer;
 }
 
-#lumina-chat .lumina-img-msg {
+#ecoferro-chat .ecoferro-img-msg {
     display: block;
     max-width: 100%;
     max-height: 180px;
@@ -236,55 +236,55 @@
 /* ==========================================================================
    FORMATAÇÃO MARKDOWN E TABELAS NAS RESPOSTAS DA IA
    ========================================================================== */
-#lumina-chat .assistente p { margin: 0 0 8px; }
-#lumina-chat .assistente h3,
-#lumina-chat .assistente h4 { margin: 10px 0 6px; font-size: 14px; color: var(--cor-primaria); }
-#lumina-chat .assistente ul,
-#lumina-chat .assistente ol { margin: 4px 0 8px; padding-left: 18px; }
-#lumina-chat .assistente li { margin-bottom: 4px; }
+#ecoferro-chat .assistente p { margin: 0 0 8px; }
+#ecoferro-chat .assistente h3,
+#ecoferro-chat .assistente h4 { margin: 10px 0 6px; font-size: 14px; color: var(--cor-primaria); }
+#ecoferro-chat .assistente ul,
+#ecoferro-chat .assistente ol { margin: 4px 0 8px; padding-left: 18px; }
+#ecoferro-chat .assistente li { margin-bottom: 4px; }
 
-#lumina-chat .assistente p:last-child,
-#lumina-chat .assistente ul:last-child,
-#lumina-chat .assistente ol:last-child,
-#lumina-chat .assistente .lumina-tabela-wrap:last-child {
+#ecoferro-chat .assistente p:last-child,
+#ecoferro-chat .assistente ul:last-child,
+#ecoferro-chat .assistente ol:last-child,
+#ecoferro-chat .assistente .ecoferro-tabela-wrap:last-child {
     margin-bottom: 0;
 }
 
-#lumina-chat .assistente code {
+#ecoferro-chat .assistente code {
     background: rgba(15, 23, 42, 0.08);
     padding: 1px 5px;
     border-radius: 4px;
     font-size: 12.5px;
 }
 
-#lumina-chat .lumina-tabela-wrap {
+#ecoferro-chat .ecoferro-tabela-wrap {
     overflow-x: auto;
     margin: 8px 0;
     border-radius: 8px;
     border: 1px solid var(--cor-borda);
 }
 
-#lumina-chat .assistente table {
+#ecoferro-chat .assistente table {
     width: 100%;
     border-collapse: collapse;
     font-size: 12.5px;
     background: var(--cor-fundo);
 }
 
-#lumina-chat .assistente th,
-#lumina-chat .assistente td {
+#ecoferro-chat .assistente th,
+#ecoferro-chat .assistente td {
     padding: 6px 8px;
     text-align: left;
     border-bottom: 1px solid var(--cor-borda);
 }
 
-#lumina-chat .assistente th {
+#ecoferro-chat .assistente th {
     background: var(--cor-primaria);
     color: #ffffff;
     font-weight: 600;
 }
 
-#lumina-chat .assistente tr:last-child td {
+#ecoferro-chat .assistente tr:last-child td {
     border-bottom: none;
 }
 
@@ -292,15 +292,62 @@
    RESPONSIVIDADE (CELULARES)
    ========================================================================== */
 @media (max-width: 480px) {
-    #lumina-chat,
-    #lumina-chat.ampliado {
+    #ecoferro-chat,
+    #ecoferro-chat.ampliado {
         right: 10px;
         width: calc(100vw - 20px);
         max-width: calc(100vw - 20px);
     }
 
-    #lumina-abrir {
+    #ecoferro-abrir {
         right: 10px;
         bottom: 15px;
     }
+}
+
+/* ==========================================================================
+   REDIMENSIONAMENTO LIVRE (BORDAS E CANTO)
+   ========================================================================== */
+/* Remove a animação suave durante o arrasto para não dar atraso no mouse */
+#ecoferro-chat.redimensionando {
+    transition: none;
+    user-select: none;
+}
+
+/* Alças só ficam ativas quando o chat estiver no modo ampliado */
+#ecoferro-chat .ecoferro-resize {
+    display: none;
+    position: absolute;
+    z-index: 10;
+}
+
+#ecoferro-chat.ampliado .ecoferro-resize {
+    display: block;
+}
+
+/* Borda superior (altera altura) */
+#ecoferro-chat .ecoferro-resize-top {
+    top: 0;
+    left: 14px;
+    right: 0;
+    height: 8px;
+    cursor: ns-resize;
+}
+
+/* Borda esquerda (altera largura) */
+#ecoferro-chat .ecoferro-resize-left {
+    top: 14px;
+    left: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: ew-resize;
+}
+
+/* Canto superior esquerdo (altera largura e altura juntos) */
+#ecoferro-chat .ecoferro-resize-corner {
+    top: 0;
+    left: 0;
+    width: 16px;
+    height: 16px;
+    cursor: nwse-resize;
 }
