@@ -1,44 +1,48 @@
-<!-- Janela principal do chat assistente (inicia oculta com o atributo hidden) -->
-<section id="lumina-chat" hidden aria-label="Atendimento virtual Ecoferro">
+<section id="ecoferro-chat" hidden aria-label="Atendimento virtual Ecoferro">
+    
+        <!-- Alças de redimensionamento livre (topo, esquerda e canto superior esquerdo) -->
+    <div class="ecoferro-resize ecoferro-resize-top" data-resize="top"></div>
+    <div class="ecoferro-resize ecoferro-resize-left" data-resize="left"></div>
+    <div class="ecoferro-resize ecoferro-resize-corner" data-resize="corner"></div>
 
     <!-- Cabeçalho: identificação do assistente e botões de ação -->
-    <div class="lumina-header">
+    <div class="ecoferro-header">
         <div>
             <strong>Mateuzinho</strong>
             <small>Suporte de Estoque e Produção</small>
         </div>
-        <div class="lumina-acoes">
-            <button id="lumina-ampliar" type="button" aria-label="Ampliar chat" title="Ampliar">&#x2922;</button>
-            <button id="lumina-fechar" type="button" aria-label="Fechar chat" title="Fechar">&times;</button>
+        <div class="ecoferro-acoes">
+            <button id="ecoferro-ampliar" type="button" aria-label="Ampliar chat" title="Ampliar">&#x2922;</button>
+            <button id="ecoferro-fechar" type="button" aria-label="Fechar chat" title="Fechar">&times;</button>
         </div>
     </div>
 
     <!-- Área rolável onde as mensagens do usuário e da IA são exibidas -->
-    <div id="lumina-mensagens" aria-live="polite">
-        <div class="lumina-mensagem assistente">Olá! Bem-vindo(a) ao portal da Ecoferro Eletrônica. Como posso ajudar no controle de estoque ou produção hoje?</div>
+    <div id="ecoferro-mensagens" aria-live="polite">
+        <div class="ecoferro-mensagem assistente">Olá! Bem-vindo(a) ao portal da Ecoferro Eletrônica. Como posso ajudar no controle de estoque ou produção hoje?</div>
     </div>
 
     <!-- Aviso de privacidade -->
-    <div class="lumina-aviso">Atendimento por IA. Não envie dados sensíveis.</div>
+    <div class="ecoferro-aviso">Atendimento por IA. Não envie dados sensíveis.</div>
 
     <!-- Pré-visualização da imagem anexada antes do envio -->
-    <div id="lumina-preview" hidden>
-        <img id="lumina-preview-img" alt="Prévia da imagem">
-        <button id="lumina-remover-img" type="button" aria-label="Remover imagem">&times;</button>
+    <div id="ecoferro-preview" hidden>
+        <img id="ecoferro-preview-img" alt="Prévia da imagem">
+        <button id="ecoferro-remover-img" type="button" aria-label="Remover imagem">&times;</button>
     </div>
 
     <!-- Formulário de envio de texto e/ou imagem -->
-    <form id="lumina-formulario">
-        <input type="file" id="lumina-arquivo" accept="image/*" hidden>
-        <button id="lumina-anexar" type="button" aria-label="Enviar foto ou nota fiscal" title="Enviar foto ou nota fiscal">📎</button>
+    <form id="ecoferro-formulario">
+        <input type="file" id="ecoferro-arquivo" accept="image/*" hidden>
+        <button id="ecoferro-anexar" type="button" aria-label="Enviar foto ou nota fiscal" title="Enviar foto ou nota fiscal">📎</button>
         <input
             type="text"
-            id="lumina-pergunta"
+            id="ecoferro-pergunta"
             placeholder="Digite ou envie uma foto..."
             aria-label="Sua mensagem"
             maxlength="1000"
             autocomplete="off"
         >
-        <button id="lumina-enviar" type="submit">Enviar</button>
+        <button id="ecoferro-enviar" type="submit">Enviar</button>
     </form>
 </section>
